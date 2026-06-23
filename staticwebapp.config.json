@@ -1,0 +1,12 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/api/*"]
+  },
+  "platform": {
+    "apiRuntime": "node:18"
+  },
+  "routes": [
+    { "route": "/api/scores", "methods": ["GET", "POST"] }
+  ]
+}

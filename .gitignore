@@ -1,0 +1,8 @@
+node_modules/
+api/node_modules/
+api/local.settings.json
+bin/
+obj/
+.vscode/
+*.log
+.DS_Store

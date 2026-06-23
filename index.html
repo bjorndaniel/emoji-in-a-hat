@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Emoji in a Hat</title>
+<style>
+  :root {
+    --glass: rgba(255, 255, 255, 0.12);
+    --glass-border: rgba(255, 255, 255, 0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: #0f0c29;
+    background: linear-gradient(135deg, #24243e 0%, #302b63 50%, #0f0c29 100%);
+  }
+
+  #game {
+    position: fixed;
+    inset: 0;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Animated aurora glow behind everything */
+  .aurora {
+    position: fixed;
+    inset: -20%;
+    z-index: 0;
+    filter: blur(80px);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .aurora span {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    animation: drift 18s ease-in-out infinite;
+  }
+  .aurora span:nth-child(1){ width:40vmax;height:40vmax; left:5%;  top:10%; background:#ff3cac; animation-delay:0s;}
+  .aurora span:nth-child(2){ width:35vmax;height:35vmax; right:5%; top:5%;  background:#2b86c5; animation-delay:-6s;}
+  .aurora span:nth-child(3){ width:45vmax;height:45vmax; left:30%; bottom:0; background:#7117ea; animation-delay:-12s;}
+  @keyframes drift {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33%     { transform: translate(8%,-6%) scale(1.15); }
+    66%     { transform: translate(-6%,8%) scale(0.9); }
+  }
+
+  /* ---------- Overlays ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    backdrop-filter: blur(4px);
+  }
+  .overlay.hidden { display: none; }
+
+  .panel {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 28px;
+    padding: 32px 28px;
+    max-width: 540px;
+    width: 100%;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
+    backdrop-filter: blur(18px);
+    animation: pop 0.45s cubic-bezier(.2,1.2,.3,1);
+  }
+  @keyframes pop {
+    from { transform: translateY(24px) scale(0.96); opacity: 0; }
+    to   { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  h1 {
+    font-size: clamp(32px, 7vw, 52px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.05;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, #ffd86f, #fc6262, #ff8ad8, #6fb1ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    font-size: 15px;
+    opacity: 0.8;
+    margin-bottom: 22px;
+  }
+
+  .label {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    opacity: 0.7;
+    margin-bottom: 12px;
+  }
+
+  .emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .emoji-btn {
+    aspect-ratio: 1;
+    font-size: clamp(22px, 5vw, 30px);
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.06);
+    cursor: pointer;
+    transition: transform .12s, background .15s, border-color .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .emoji-btn:hover { transform: translateY(-2px) scale(1.08); background: rgba(255,255,255,0.14); }
+  .emoji-btn.selected {
+    border-color: #ffd86f;
+    background: rgba(255,216,111,0.18);
+    box-shadow: 0 0 0 3px rgba(255,216,111,0.25), 0 6px 18px rgba(255,216,111,0.3);
+    transform: scale(1.06);
+  }
+  .emoji-btn.random {
+    grid-column: span 6;
+    aspect-ratio: auto;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    gap: 8px;
+  }
+  .emoji-btn.random.selected { background: rgba(255,216,111,0.18); }
+
+  .btn {
+    appearance: none;
+    border: none;
+    border-radius: 16px;
+    padding: 16px 28px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #2a1840;
+    background: linear-gradient(90deg, #ffd86f, #ff8ad8);
+    box-shadow: 0 10px 24px rgba(255,138,216,0.4);
+    transition: transform .12s, box-shadow .15s, filter .15s;
+    width: 100%;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255,138,216,0.55); filter: brightness(1.05); }
+  .btn:active { transform: translateY(0) scale(0.98); }
+
+  .hint {
+    margin-top: 16px;
+    font-size: 13px;
+    opacity: 0.6;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    pointer-events: none;
+  }
+  #hud.hidden { display: none; }
+  .stat {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 10px 16px;
+    backdrop-filter: blur(12px);
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  .stat small { font-size: 11px; opacity: 0.65; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  #score-val { transition: transform .15s; display: inline-block; }
+  .lives { letter-spacing: 2px; font-size: 18px; }
+
+  .final-score {
+    font-size: 56px;
+    font-weight: 800;
+    margin: 4px 0 2px;
+    background: linear-gradient(90deg, #ffd86f, #ff8ad8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .best { opacity: 0.75; margin-bottom: 16px; font-size: 15px; }
+  #gameover-emoji { font-size: 60px; margin-bottom: 4px; animation: pop .5s; }
+
+  /* name entry */
+  .name-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .name-row input {
+    flex: 1;
+    border: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 16px;
+    outline: none;
+  }
+  .name-row input:focus { border-color: #ffd86f; }
+  .name-row button {
+    border: none;
+    border-radius: 14px;
+    padding: 0 18px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    color: #2a1840;
+    background: linear-gradient(90deg,#ffd86f,#ff8ad8);
+  }
+  .name-row button:disabled { filter: grayscale(0.6); opacity: 0.6; cursor: default; }
+
+  /* leaderboard */
+  .lb-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.6; margin: 6px 0 8px; }
+  .lb { list-style: none; margin: 0 0 18px; max-height: 220px; overflow-y: auto; text-align: left; }
+  .lb li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+  .lb li.me { background: rgba(255,216,111,0.18); border: 1px solid rgba(255,216,111,0.4); }
+  .lb .rank { width: 26px; font-weight: 800; opacity: 0.8; }
+  .lb .nm { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb .sc { font-weight: 800; color: #ffd86f; }
+  .lb-empty { opacity: 0.55; font-size: 14px; padding: 12px 0 18px; }
+</style>
+</head>
+<body>
+  <div class="aurora"><span></span><span></span><span></span></div>
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="stat"><small>Score</small><span id="score-val">0</span></div>
+    <div class="stat lives" id="lives">❤️❤️❤️</div>
+  </div>
+
+  <!-- Start screen -->
+  <div class="overlay" id="start-screen">
+    <div class="panel">
+      <h1>Emoji in a Hat</h1>
+      <p class="subtitle">Slide the top hat. Catch the falling emojis. Don't let them drop! 🎩</p>
+      <div class="label">Pick an emoji to catch</div>
+      <div class="emoji-grid" id="emoji-grid"></div>
+      <button class="btn" id="play-btn">▶ Play</button>
+      <p class="hint">⬅️ ➡️ arrows / A · D &nbsp;·&nbsp; or drag / move mouse</p>
+    </div>
+  </div>
+
+  <!-- Game over screen -->
+  <div class="overlay hidden" id="gameover-screen">
+    <div class="panel">
+      <div id="gameover-emoji">😵</div>
+      <h1>Game Over</h1>
+      <div class="final-score" id="final-score">0</div>
+      <div class="best" id="best-score">Best: 0</div>
+      <div class="name-row">
+        <input id="name-input" maxlength="16" placeholder="Your name" autocomplete="off" />
+        <button id="submit-score">Save</button>
+      </div>
+      <div class="lb-title">🏆 Leaderboard</div>
+      <ol class="lb" id="leaderboard"><li class="lb-empty">Loading…</li></ol>
+      <button class="btn" id="again-btn">↻ Play Again</button>
+      <p class="hint">Press <b>Enter</b> or <b>Space</b> to restart</p>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  // ---------- Emoji choices ----------
+  const EMOJIS = ["😀","😎","🥳","😍","🤩","🤠","👻","🤖","🎃","💩","🐸","🐱","🦄","🐙","🍕","🍩","🍔","🍓","⭐","💎","🌈","⚡","🔥","💖"];
+  let selectedEmoji = null;       // null = random
+  const RANDOM = "__random__";
+
+  // ---------- Display / DPI ----------
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    hat.y = H - 90;
+    hat.x = Math.min(Math.max(hat.x, hat.w / 2), W - hat.w / 2);
+  }
+
+  // ---------- Game state ----------
+  const STATE = { MENU: 0, PLAY: 1, OVER: 2 };
+  let state = STATE.MENU;
+
+  const hat = { x: 0, y: 0, w: 160, h: 92, vx: 0, targetX: null };
+  let emojis = [];      // falling
+  let particles = [];   // burst effects
+  let floats = [];      // floating score text
+
+  let score = 0;
+  let lives = 3;
+  let best = +(localStorage.getItem("eih_best") || 0);
+  let spawnTimer = 0;
+  let spawnInterval = 1100;   // ms, shrinks over time
+  let elapsed = 0;
+  let lastT = 0;
+
+  const keys = { left: false, right: false };
+
+  // ---------- Helpers ----------
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[(Math.random() * arr.length) | 0];
+
+  function fallingEmojiChar() {
+    return selectedEmoji && selectedEmoji !== RANDOM ? selectedEmoji : pick(EMOJIS);
+  }
+
+  // ---------- Spawning ----------
+  function spawnEmoji() {
+    const size = rand(34, 50);
+    emojis.push({
+      char: fallingEmojiChar(),
+      x: rand(size, W - size),
+      y: -size,
+      size,
+      vy: rand(120, 180) + elapsed * 0.02,   // speeds up over time
+      vx: rand(-30, 30),
+      rot: rand(-0.5, 0.5),
+      vrot: rand(-1.5, 1.5),
+      wobble: rand(0, Math.PI * 2),
+    });
+  }
+
+  // ---------- Particles ----------
+  function burst(x, y, char) {
+    for (let i = 0; i < 14; i++) {
+      const a = rand(0, Math.PI * 2);
+      const sp = rand(60, 260);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 60,
+        life: 1, max: rand(0.5, 0.9),
+        size: rand(3, 7),
+        hue: rand(35, 330),
+      });
+    }
+    floats.push({ x, y: y - 20, text: "+1", life: 1, char });
+  }
+
+  function missEffect(x, y) {
+    for (let i = 0; i < 8; i++) {
+      particles.push({
+        x, y,
+        vx: rand(-80, 80),
+        vy: rand(-40, 40),
+        life: 1, max: 0.6,
+        size: rand(2, 5),
+        hue: 0, gray: true,
+      });
+    }
+  }
+
+  // ---------- Input ----------
+  function setTargetFromClient(clientX) {
+    hat.targetX = Math.min(Math.max(clientX, hat.w / 2), W - hat.w / 2);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; hat.targetX = null; }
+    if (e.code === "ArrowRight" || e.code === "KeyD") { keys.right = true; hat.targetX = null; }
+    if ((e.code === "Enter" || e.code === "Space") && e.target !== nameInput) {
+      if (state === STATE.OVER) { e.preventDefault(); startGame(); }
+      else if (state === STATE.MENU) { e.preventDefault(); startGame(); }
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+  });
+
+  let pointerDown = false;
+  canvas.addEventListener("pointerdown", (e) => { pointerDown = true; setTargetFromClient(e.clientX); });
+  canvas.addEventListener("pointermove", (e) => {
+    if (state !== STATE.PLAY) return;
+    if (pointerDown || e.pointerType === "mouse") setTargetFromClient(e.clientX);
+  });
+  window.addEventListener("pointerup", () => { pointerDown = false; });
+
+  window.addEventListener("resize", resize);
+
+  // ---------- Drawing ----------
+  function drawHat() {
+    const { x, y, w, h } = hat;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // tilt slightly toward movement
+    const tilt = Math.max(-0.12, Math.min(0.12, hat.vx * 0.0006));
+    ctx.rotate(tilt);
+
+    const brimW = w;
+    const brimH = 16;
+    const topW = w * 0.6;
+    const topH = h;
+
+    // soft shadow on ground
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.ellipse(0, brimH * 0.7, brimW * 0.55, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // catch glow rim (opening of the hat)
+    const grd = ctx.createLinearGradient(0, -topH, 0, 0);
+    grd.addColorStop(0, "#3a3a4a");
+    grd.addColorStop(1, "#15151f");
+
+    // top cylinder
+    ctx.fillStyle = grd;
+    roundRect(-topW / 2, -topH, topW, topH, 10);
+    ctx.fill();
+
+    // glossy highlight
+    ctx.fillStyle = "rgba(255,255,255,0.10)";
+    roundRect(-topW / 2 + 6, -topH + 6, topW * 0.28, topH - 14, 6);
+    ctx.fill();
+
+    // colored band
+    ctx.fillStyle = "#ff5d8f";
+    ctx.fillRect(-topW / 2, -22, topW, 14);
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    ctx.fillRect(-topW / 2, -22, topW, 5);
+
+    // brim
+    const brimGrd = ctx.createLinearGradient(0, -brimH, 0, brimH);
+    brimGrd.addColorStop(0, "#2a2a38");
+    brimGrd.addColorStop(1, "#101018");
+    ctx.fillStyle = brimGrd;
+    roundRect(-brimW / 2, -brimH / 2, brimW, brimH, brimH / 2);
+    ctx.fill();
+
+    // opening rim glow (shows it's catchable)
+    ctx.strokeStyle = "rgba(255,216,111,0.7)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, -topH, topW / 2, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,216,111,0.12)";
+    ctx.beginPath();
+    ctx.ellipse(0, -topH, topW / 2, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawEmojis() {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const e of emojis) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate(e.rot + Math.sin(e.wobble) * 0.15);
+      ctx.font = e.size + "px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+      ctx.fillStyle = "#fff";
+      // glow
+      ctx.shadowColor = "rgba(255,255,255,0.5)";
+      ctx.shadowBlur = 12;
+      ctx.fillText(e.char, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function drawParticles() {
+    for (const p of particles) {
+      const a = p.life;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.gray
+        ? `rgba(180,180,190,${a})`
+        : `hsla(${p.hue}, 90%, 65%, ${a})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const f of floats) {
+      ctx.globalAlpha = f.life;
+      ctx.font = "bold 26px 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#ffd86f";
+      ctx.shadowColor = "rgba(0,0,0,0.4)";
+      ctx.shadowBlur = 6;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Update ----------
+  function update(dt) {
+    elapsed += dt * 1000;
+
+    // hat movement
+    const speed = 1500;
+    if (hat.targetX !== null) {
+      const d = hat.targetX - hat.x;
+      hat.vx = d * 24;
+      hat.x += d * Math.min(1, dt * 30);
+    } else {
+      let dir = 0;
+      if (keys.left) dir -= 1;
+      if (keys.right) dir += 1;
+      hat.vx = dir * speed;
+      hat.x += hat.vx * dt;
+    }
+    hat.x = Math.min(Math.max(hat.x, hat.w / 2), W - hat.w / 2);
+
+    // spawn: only ONE emoji on screen at a time, with a shrinking gap after it clears
+    if (emojis.length === 0) {
+      spawnTimer += dt * 1000;
+      const gap = Math.max(250, 800 - elapsed * 0.02); // gap shrinks over time
+      if (spawnTimer >= gap) {
+        spawnTimer = 0;
+        spawnEmoji();
+      }
+    }
+
+    // catch zone: the opening of the hat near its top
+    const mouthY = hat.y - hat.h;
+    const mouthHalf = (hat.w * 0.6) / 2;
+
+    for (let i = emojis.length - 1; i >= 0; i--) {
+      const e = emojis[i];
+      e.vy += 60 * dt; // gravity accel
+      e.y += e.vy * dt;
+      e.x += e.vx * dt;
+      e.rot += e.vrot * dt;
+      e.wobble += dt * 3;
+      if (e.x < e.size / 2) { e.x = e.size / 2; e.vx *= -1; }
+      if (e.x > W - e.size / 2) { e.x = W - e.size / 2; e.vx *= -1; }
+
+      // catch test
+      const within = Math.abs(e.x - hat.x) < mouthHalf + e.size * 0.25;
+      if (within && e.y >= mouthY - 6 && e.y <= mouthY + 40) {
+        emojis.splice(i, 1);
+        score++;
+        bumpScore();
+        burst(e.x, mouthY, e.char);
+        continue;
+      }
+
+      // missed (fell past bottom)
+      if (e.y - e.size / 2 > H) {
+        emojis.splice(i, 1);
+        loseLife(e.x);
+      }
+    }
+
+    // particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vy += 380 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt / p.max;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    // floats
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.y -= 50 * dt;
+      f.life -= dt * 1.4;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+  }
+
+  // ---------- HUD updates ----------
+  const scoreVal = document.getElementById("score-val");
+  const livesEl = document.getElementById("lives");
+
+  function bumpScore() {
+    scoreVal.textContent = score;
+    scoreVal.style.transform = "scale(1.4)";
+    scoreVal.style.color = "#ffd86f";
+    setTimeout(() => { scoreVal.style.transform = "scale(1)"; scoreVal.style.color = "#fff"; }, 150);
+  }
+
+  function loseLife(x) {
+    lives--;
+    missEffect(x, H - 4);
+    renderLives();
+    // screen flash
+    flash = 0.5;
+    if (lives <= 0) endGame();
+  }
+
+  function renderLives() {
+    livesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+  }
+
+  let flash = 0;
+
+  // ---------- Render loop ----------
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    if (state === STATE.PLAY || state === STATE.OVER) {
+      drawEmojis();
+      drawParticles();
+      if (state === STATE.PLAY) drawHat();
+    }
+
+    // damage flash
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(255,60,90,${flash * 0.4})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function loop(t) {
+    if (!lastT) lastT = t;
+    let dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt > 0.05) dt = 0.05; // clamp big gaps
+
+    if (state === STATE.PLAY) update(dt);
+    if (flash > 0) flash = Math.max(0, flash - dt * 1.5);
+
+    // keep particles alive even on menu/over for the burst tail
+    if (state !== STATE.PLAY) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vy += 380 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.life -= dt / p.max;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Screens ----------
+  const startScreen = document.getElementById("start-screen");
+  const overScreen = document.getElementById("gameover-screen");
+  const hud = document.getElementById("hud");
+
+  function startGame() {
+    score = 0; lives = 3; elapsed = 0; spawnTimer = 0; spawnInterval = 1100;
+    emojis = []; particles = []; floats = []; flash = 0;
+    hat.x = W / 2; hat.targetX = null;
+    scoreVal.textContent = "0";
+    renderLives();
+    state = STATE.PLAY;
+    startScreen.classList.add("hidden");
+    overScreen.classList.add("hidden");
+    hud.classList.remove("hidden");
+  }
+
+  function endGame() {
+    state = STATE.OVER;
+    const isBest = score > best;
+    best = Math.max(best, score);
+    localStorage.setItem("eih_best", best);
+    document.getElementById("final-score").textContent = score;
+    document.getElementById("best-score").textContent = "Best: " + best;
+    document.getElementById("gameover-emoji").textContent =
+      isBest && score > 0 ? "🏆" : pick(["😵","🫠","😅","🙈"]);
+    hud.classList.add("hidden");
+    overScreen.classList.remove("hidden");
+
+    // leaderboard
+    nameInput.value = localStorage.getItem("eih_name") || "";
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Save";
+    loadLeaderboard();
+  }
+
+  // ---------- Leaderboard / backend ----------
+  const API = "/api/scores";
+  const lbEl = document.getElementById("leaderboard");
+  const nameInput = document.getElementById("name-input");
+  const submitBtn = document.getElementById("submit-score");
+  let myRowKey = null;
+
+  function renderLeaderboard(rows) {
+    if (!rows || !rows.length) {
+      lbEl.innerHTML = '<li class="lb-empty">No scores yet — be the first!</li>';
+      return;
+    }
+    const medals = ["🥇","🥈","🥉"];
+    lbEl.innerHTML = rows.map((r, i) => {
+      const mine = myRowKey && r.rowKey === myRowKey;
+      const rank = medals[i] || (i + 1);
+      const nm = escapeHtml(r.name || "Anon");
+      return `<li class="${mine ? "me" : ""}"><span class="rank">${rank}</span><span class="nm">${nm}</span><span class="sc">${r.score}</span></li>`;
+    }).join("");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c =>
+      ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  async function loadLeaderboard() {
+    lbEl.innerHTML = '<li class="lb-empty">Loading…</li>';
+    try {
+      const res = await fetch(API);
+      if (!res.ok) throw new Error(res.status);
+      renderLeaderboard(await res.json());
+    } catch {
+      lbEl.innerHTML = '<li class="lb-empty">Leaderboard offline (run on Azure to enable).</li>';
+    }
+  }
+
+  async function submitScore() {
+    const name = (nameInput.value || "Anon").trim().slice(0, 16) || "Anon";
+    localStorage.setItem("eih_name", name);
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Saving…";
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, score }),
+      });
+      if (res.status === 429) {
+        const info = await res.json().catch(() => ({}));
+        const secs = info.retryAfter || 60;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Retry";
+        lbEl.innerHTML = `<li class="lb-empty">Too many submissions — wait ${secs}s.</li>`;
+        return;
+      }
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      myRowKey = data.rowKey || null;
+      renderLeaderboard(data.top || data);
+      submitBtn.textContent = "Saved ✓";
+    } catch {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Retry";
+      lbEl.innerHTML = '<li class="lb-empty">Could not save (backend offline).</li>';
+    }
+  }
+
+  submitBtn.addEventListener("click", submitScore);
+  nameInput.addEventListener("keydown", (e) => {
+    if (e.code === "Enter") { e.preventDefault(); submitScore(); }
+  });
+
+  // ---------- Menu build ----------
+  const grid = document.getElementById("emoji-grid");
+  function buildMenu() {
+    // random option first (full width)
+    const randomBtn = document.createElement("button");
+    randomBtn.className = "emoji-btn random selected";
+    randomBtn.innerHTML = "🎲 Surprise me — random emoji";
+    randomBtn.dataset.val = RANDOM;
+    grid.appendChild(randomBtn);
+
+    EMOJIS.forEach((em) => {
+      const b = document.createElement("button");
+      b.className = "emoji-btn";
+      b.textContent = em;
+      b.dataset.val = em;
+      grid.appendChild(b);
+    });
+
+    selectedEmoji = RANDOM;
+
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest(".emoji-btn");
+      if (!btn) return;
+      grid.querySelectorAll(".emoji-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      selectedEmoji = btn.dataset.val;
+    });
+  }
+
+  document.getElementById("play-btn").addEventListener("click", startGame);
+  document.getElementById("again-btn").addEventListener("click", () => {
+    overScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+    state = STATE.MENU;
+  });
+
+  // ---------- Boot ----------
+  buildMenu();
+  resize();
+  hat.x = W / 2;
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
