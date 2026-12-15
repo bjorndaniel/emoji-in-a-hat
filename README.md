@@ -41,26 +41,39 @@ Leaderboard auto-detects: if `/api/scores` is unreachable (e.g. opened as a file
 
 Cheap stack: **Static Web App (Free tier)** + **Table Storage** (pay-per-use, fractions of a cent).
 
-1. Provision infra:
+Everything is driven by GitHub Actions — one secret, then push.
 
-```powershell
-az group create -n emoji-hat-rg -l westeurope
-az deployment group create -g emoji-hat-rg -f infra/main.bicep
+1. **Create a service principal** with Contributor at the *subscription* scope
+   (the deployment creates the resource group `rg-emoji-in-a-hat` itself):
+
+```bash
+az ad sp create-for-rbac \
+  --name "emoji-hat-deployer" \
+  --role contributor \
+  --scopes /subscriptions/<SUBSCRIPTION_ID> \
+  --json-auth
 ```
 
-   Bicep creates the storage account, the `scores` table, the Static Web App, and
-   injects `AZURE_STORAGE_CONNECTION_STRING` into the SWA app settings.
+2. Save the entire JSON output as a GitHub repo secret named **`AZURE_CREDENTIALS`**:
 
-2. Grab the deployment token from the deployment output (`deploymentToken`) — or:
-
-```powershell
-az staticwebapp secrets list -n emojihat-swa -g emoji-hat-rg --query "properties.apiKey" -o tsv
+```bash
+gh secret set AZURE_CREDENTIALS < creds.json
 ```
 
-3. Add it as a GitHub repo secret named `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+3. **Push to `main`.** The workflow (`.github/workflows/azure-static-web-apps.yml`):
+   - logs in with `AZURE_CREDENTIALS`
+   - runs `az deployment sub create` on `infra/main.bicep` — creates the RG (in
+     `swedencentral`), storage + `scores`/`ratelimit` tables, and the Static Web
+     App, and injects `AZURE_STORAGE_CONNECTION_STRING` into SWA app settings
+   - pulls the SWA deploy token and uploads the frontend + `/api`
 
-4. Push to `main`. The workflow in `.github/workflows/azure-static-web-apps.yml`
-   builds and uploads the frontend + API. Done.
+   No deploy-token secret to manage — it's fetched at run time.
+
+Find your URL after the run:
+
+```bash
+az staticwebapp show -n emojihat-swa -g rg-emoji-in-a-hat --query defaultHostname -o tsv
+```
 
 ## API
 

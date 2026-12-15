@@ -1,12 +1,15 @@
 // ---------------------------------------------------------------------------
-// Emoji in a Hat — Azure Static Web App + Table Storage (cheap high-score store)
-// Deploy:  az deployment group create -g <rg> -f infra/main.bicep
+// Emoji in a Hat — subscription-scoped deployment.
+// Creates the resource group, then storage + Static Web App inside it.
+// Deploy:  az deployment sub create -l swedencentral -f infra/main.bicep
 // ---------------------------------------------------------------------------
 
-@description('Base name used to derive resource names.')
-param namePrefix string = 'emojihat'
+targetScope = 'subscription'
 
-@description('Region for the storage account (where high scores live).')
+@description('Resource group name (must start with rg-).')
+param resourceGroupName string = 'rg-emoji-in-a-hat'
+
+@description('Region for the resource group + storage (where high scores live).')
 param location string = 'swedencentral'
 
 // Static Web Apps control plane is only offered in a limited set of regions;
@@ -22,67 +25,25 @@ param location string = 'swedencentral'
 ])
 param swaLocation string = 'westeurope'
 
-// Storage account names: 3-24 chars, lowercase alphanumeric, globally unique.
-var storageName = take(toLower('${namePrefix}${uniqueString(resourceGroup().id)}'), 24)
+@description('Base name used to derive resource names.')
+param namePrefix string = 'emojihat'
 
-resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
-  name: storageName
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: resourceGroupName
   location: location
-  sku: {
-    name: 'Standard_LRS'
-  }
-  kind: 'StorageV2'
-  properties: {
-    minimumTlsVersion: 'TLS1_2'
-    allowBlobPublicAccess: false
-    supportsHttpsTrafficOnly: true
-  }
 }
 
-resource tableService 'Microsoft.Storage/storageAccounts/tableServices@2023-05-01' = {
-  parent: storage
-  name: 'default'
-}
-
-resource scoresTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01' = {
-  parent: tableService
-  name: 'scores'
-}
-
-resource rateLimitTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01' = {
-  parent: tableService
-  name: 'ratelimit'
-}
-
-resource swa 'Microsoft.Web/staticSites@2023-12-01' = {
-  name: '${namePrefix}-swa'
-  location: swaLocation
-  sku: {
-    name: 'Free'
-    tier: 'Free'
-  }
-  properties: {
-    // No repository wired here — deployment happens via the GitHub Actions
-    // workflow using the deployment token (output below).
-    allowConfigFileUpdates: true
+module resources 'resources.bicep' = {
+  name: 'emojihat-resources'
+  scope: rg
+  params: {
+    location: location
+    swaLocation: swaLocation
+    namePrefix: namePrefix
   }
 }
 
-var storageConn = 'DefaultEndpointsProtocol=https;AccountName=${storage.name};AccountKey=${storage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
-
-// App settings exposed to the managed Functions API (read in scores.js).
-resource swaAppSettings 'Microsoft.Web/staticSites/config@2023-12-01' = {
-  parent: swa
-  name: 'appsettings'
-  properties: {
-    AZURE_STORAGE_CONNECTION_STRING: storageConn
-  }
-}
-
-output staticWebAppName string = swa.name
-output staticWebAppHostname string = swa.properties.defaultHostname
-output storageAccountName string = storage.name
-
-@description('Paste this into the GitHub secret AZURE_STATIC_WEB_APPS_API_TOKEN.')
-#disable-next-line outputs-should-not-contain-secrets
-output deploymentToken string = swa.listSecrets().properties.apiKey
+output resourceGroupName string = rg.name
+output staticWebAppName string = resources.outputs.staticWebAppName
+output staticWebAppHostname string = resources.outputs.staticWebAppHostname
+output storageAccountName string = resources.outputs.storageAccountName
