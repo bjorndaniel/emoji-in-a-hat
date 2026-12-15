@@ -1,0 +1,17 @@
+{
+  "declined": [
+    "quality-tools"
+  ],
+  "aliases": {
+    "pm": "Zelda",
+    "planner": "Layton",
+    "plan-reviewer": "Phoenix",
+    "implementer": "Steve",
+    "tester": "Lara",
+    "qa-reviewer": "GLaDOS",
+    "code-reviewer": "Geralt",
+    "security-reviewer": "Snake",
+    "ux-reviewer": "Isabelle"
+  },
+  "nameTheme": "famous video game characters"
+}

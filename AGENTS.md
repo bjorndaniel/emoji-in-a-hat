@@ -5,7 +5,7 @@ This repository uses the DevAgents multi-agent workflow: a PM takes requests fro
 the user and runs them through planning, plan review, implementation, testing,
 code review, security review and, for a user interface, UX review. The process is defined in `.devagents/WORKFLOW.md`.
 
-- The team: Omar (Code Reviewer), Kai (Implementer), Iris (Plan Reviewer), Theo (Planner), Maya (PM), Quinn (QA Reviewer), Vera (Security Reviewer), Lena (Tester), Nora (UX Reviewer).
+- The team: Geralt (Code Reviewer), Steve (Implementer), Phoenix (Plan Reviewer), Layton (Planner), Zelda (PM), GLaDOS (QA Reviewer), Snake (Security Reviewer), Lara (Tester), Isabelle (UX Reviewer).
 - Start the PM: Claude Code: `claude --agent pm --autocompact 300k` · GitHub Copilot: select the **pm** agent
 - Agent definitions (generated, do not edit here): `.claude/agents/`, `.github/agents/`
 - Every request is tracked by ID and name, e.g. `FEAT-003 Account lockout after failed logins`.
