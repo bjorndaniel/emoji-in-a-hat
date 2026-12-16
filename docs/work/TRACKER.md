@@ -1,0 +1,13 @@
+# Work tracker
+
+<!-- Maintained by the DevAgents PM. One row per work item, newest first.
+     Committed with each item; .gitattributes marks this file merge=union so rows
+     added on parallel branches merge cleanly. Each item's full record (plan,
+     status log, token usage, implementation notes, test reports, reviews) is in
+     its folder next to this file. Cost is the item's total estimated cost from
+     its usage.md, filled in when it is committed. IDs are never reused. -->
+
+| ID | Name | Type | Size | Status | Branch | Opened | Updated | Cost |
+|----|------|------|------|--------|--------|--------|---------|------|
+| CHORE-004 | Coding guidelines | CHORE | S | done | devagents/CHORE-004-coding-guidelines | 2026-12-15 | 2026-12-16 | $1.58 |
+| CHORE-001 | Architecture | CHORE | S | done | devagents/CHORE-001-architecture | 2026-12-15 | 2026-12-15 | $0.74 |
