@@ -9,6 +9,9 @@
 
 | ID | Name | Type | Size | Status | Branch | Opened | Updated | Cost |
 |----|------|------|------|--------|--------|--------|---------|------|
+| CHORE-006 | Harden CI credentials and actions | CHORE | M | done | devagents/CHORE-006-harden-ci | 2026-12-16 | 2026-12-16 | $7.18 |
+| CHORE-005 | Repo hygiene: text files and API lockfile | CHORE | S | done | devagents/CHORE-005-repo-hygiene | 2026-12-16 | 2026-12-16 | $5.61 |
+| CHORE-007 | Raise API runtime to Node 22 | CHORE | S | done | devagents/CHORE-007-node-22-runtime | 2026-12-16 | 2026-12-16 | $5.45 |
 | CHORE-004 | Coding guidelines | CHORE | S | done | devagents/CHORE-004-coding-guidelines | 2026-12-15 | 2026-12-16 | $1.58 |
 | CHORE-001 | Architecture | CHORE | S | done | devagents/CHORE-001-architecture | 2026-12-15 | 2026-12-15 | $0.74 |
 | CHORE-002 | Security model | CHORE | S | done | devagents/CHORE-002-security-model | 2026-12-15 | 2026-12-16 | $2.47 |

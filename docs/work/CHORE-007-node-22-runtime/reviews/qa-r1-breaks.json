@@ -1,0 +1,8 @@
+{ "test": "node C:/Users/elici/AppData/Local/Temp/claude/s/724786690326/scratchpad/qa7/ac2.js",
+  "breaks": [
+    { "id": "B1", "description": "AC1 undo the fix: pin back to node:18", "file": "staticwebapp.config.json", "find": "\"apiRuntime\": \"node:22\"", "replace": "\"apiRuntime\": \"node:18\"", "test": "node C:/Users/elici/AppData/Local/Temp/claude/s/724786690326/scratchpad/qa7/ac1.js" },
+    { "id": "B2", "description": "AC2 README back to Node 18", "file": "README.md", "find": "Node 22, and Azurite", "replace": "Node 18, and Azurite" },
+    { "id": "B3", "description": "AC2 README says Node 20 instead of Node 22", "file": "README.md", "find": "Node 22, and Azurite", "replace": "Node 20, and Azurite" },
+    { "id": "B4", "description": "E2.1 A1 names a wrong pin (node:20)", "file": "docs/architecture.md", "find": "Node 22, pinned as `node:22`", "replace": "Node 22, pinned as `node:20`" },
+    { "id": "B5", "description": "AC2 CG38 back to the node:18 wording", "file": "docs/coding-guidelines.md", "find": "pinned runtime: `node:22` (A1)", "replace": "pinned runtime: `node:18` until the pin is raised (A1)" }
+  ] }

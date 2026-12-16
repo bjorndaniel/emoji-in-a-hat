@@ -1,0 +1,9 @@
+{ "test": "sh C:/Projects/bjorndaniel/emoji-in-a-hat/.work/CHORE-007-node-22-runtime/docs/work/CHORE-007-node-22-runtime/check-node22.sh",
+  "breaks": [
+  {"id":"B1","description":"AC1 pin back to 18","file":"staticwebapp.config.json","find":"node:22","replace":"node:18"},
+  {"id":"B2","description":"AC2 README Node 20","file":"README.md","find":"Node 22","replace":"Node 20"},
+  {"id":"B3","description":"E2.1 A1 node:20","file":"docs/architecture.md","find":"pinned as `node:22`","replace":"pinned as `node:20`"},
+  {"id":"B4","description":"CG38 node:20","file":"docs/coding-guidelines.md","find":"pinned runtime: `node:22`","replace":"pinned runtime: `node:20`"},
+  {"id":"B5","description":"CG38 back to 18","file":"docs/coding-guidelines.md","find":"pinned runtime: `node:22`","replace":"pinned runtime: `node:18`"},
+  {"id":"B6","description":"A1 says Node 18 with node:22 pin (Q3)","file":"docs/architecture.md","find":"Node 22, pinned as","replace":"Node 18, pinned as"}
+ ]}

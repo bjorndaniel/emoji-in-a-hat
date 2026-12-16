@@ -1,6 +1,6 @@
 # Coding guidelines: Emoji in a Hat
 
-**Last updated:** 2026-12-15, by CHORE-004
+**Last updated:** 2026-12-16, by CHORE-006
 
 ## Tools
 New code passes these checks. A rule is never switched off in code unless a comment says why. Nothing checks the JavaScript, HTML or CSS (A6), so review checks every rule below.
@@ -11,7 +11,7 @@ New code passes these checks. A rule is never switched off in code unless a comm
 | JavaScript, HTML, CSS (UI) | none | none | n/a |
 | Bicep | Built-in Bicep linter, default rules | none (no `bicepconfig.json`) | `az bicep lint --file infra/main.bicep` |
 | GitHub Actions | none | none | n/a |
-| All text files | `.editorconfig` (CG19), once added | `.editorconfig`, `.gitattributes` | n/a |
+| All text files | `.editorconfig` (CG19) | `.editorconfig`, `.gitattributes` | n/a |
 
 ## Naming
 | ID | Rule | Level | Source |
@@ -56,7 +56,7 @@ New code passes these checks. A rule is never switched off in code unless a comm
 | CG35 | New UI state is declared in the Game state section and reset in `startGame()`. | should | user (D5), code: `index.html` |
 | CG36 | Table names and partition keys are named constants. A change that renames a stored property, a table or a `localStorage` key also handles the data that already exists, because there are no migrations (A4). | must | user (D5), A4, A24 |
 | CG37 | Table entity properties use camelCase (`windowStart`, `count`, `name`, `score`). | should | code: `scores.js` |
-| CG38 | The API uses only syntax and Node APIs that run on the pinned runtime: `node:18` until the pin is raised (A1). The UI uses only features that current evergreen browsers support, with no transpiling. | must | user (D5), A1, A3 |
+| CG38 | The API uses only syntax and Node APIs that run on the pinned runtime: `node:22` (A1). The UI uses only features that current evergreen browsers support, with no transpiling. | must | user (D5), A1, A3 |
 
 ## Dependencies
 | ID | Rule | Level | Source |
@@ -64,7 +64,7 @@ New code passes these checks. A rule is never switched off in code unless a comm
 | CG40 | `api/package-lock.json` is committed, and a change that changes the API's dependencies updates it. | must | user (D4) |
 | CG41 | A new runtime dependency is added only through a plan, and only when the platform or the standard library cannot do the job in a little code. | must | user (D4) |
 | CG42 | The UI has no dependencies and loads no CDN scripts. | must | user (D4), A3 |
-| CG43 | Bicep resource API versions are pinned (`@2023-05-01`), and actions are pinned to a major version (`@v4`). No new `latest` versions are added. | should | user (D5), code: `infra/*.bicep`, `.github/workflows/azure-static-web-apps.yml` |
+| CG43 | Bicep resource API versions are pinned (`@2023-05-01`), and actions are pinned to a full 40-character commit SHA with the version in a trailing comment (`@<sha> # v4.4.0`). `azcliversion` is a fixed version. No new `latest` versions are added. | should | user (D5), user (CHORE-006), code: `infra/*.bicep`, `.github/workflows/azure-static-web-apps.yml` |
 
 ## Tests
 | ID | Rule | Level | Source |
@@ -82,13 +82,13 @@ New code passes these checks. A rule is never switched off in code unless a comm
 
 ## Open questions
 - The code does not yet follow some rules. Each fix is a follow-up item. Until a fix lands, review holds only new and changed code to the rule:
-  - CG18: `api/src/functions/scores.js:30` has literal control characters in a regex. Because of them, git treats the file as binary (`git diff` shows "Binary files differ").
-  - CG19: there is no `.editorconfig`, and `.gitattributes` does not set `text=auto eol=lf`.
-  - CG40: `api/package-lock.json` is not committed.
   - CG20: `checkRateLimit` uses bare catches.
   - CG14: duplicate code (the particle loop, `getClient`/`getRlClient`) and a dead variable (`spawnInterval`).
   - CG36: the partition key `"rl"` is written inline.
-- CG38 depends on the `node:18` pin in A1. Raising the pin (a later item) also raises this rule.
+- CG38 follows the pin in A1: a future raise (Node 22 ends support 2027-04-30) also raises this rule.
 
 ## Revisions
 2026-12-15 CHORE-004: first version, from the proposal and the user's decisions D1-D5.
+2026-12-16 CHORE-007: CG38 pin raised to `node:22` (A1).
+2026-12-16 CHORE-006: CG43 changed from major tags to full commit SHAs.
+2026-12-16 CHORE-005: CG18, CG19 and CG40 met; removed from open questions.

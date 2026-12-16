@@ -1,15 +1,13 @@
 // ---------------------------------------------------------------------------
-// Emoji in a Hat — subscription-scoped deployment.
-// Creates the resource group, then storage + Static Web App inside it.
-// Deploy:  az deployment sub create -l swedencentral -f infra/main.bicep
+// Emoji in a Hat — resource-group-scoped deployment.
+// Creates storage + Static Web App in an existing resource group (created once
+// by hand, see README).
+// Deploy:  az deployment group create -g rg-emoji-in-a-hat -f infra/main.bicep
 // ---------------------------------------------------------------------------
 
-targetScope = 'subscription'
+targetScope = 'resourceGroup'
 
-@description('Resource group name (must start with rg-).')
-param resourceGroupName string = 'rg-emoji-in-a-hat'
-
-@description('Region for the resource group + storage (where high scores live).')
+@description('Region for storage (where high scores live).')
 param location string = 'swedencentral'
 
 // Static Web Apps control plane is only offered in a limited set of regions;
@@ -28,14 +26,8 @@ param swaLocation string = 'westeurope'
 @description('Base name used to derive resource names.')
 param namePrefix string = 'emojihat'
 
-resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: resourceGroupName
-  location: location
-}
-
 module resources 'resources.bicep' = {
   name: 'emojihat-resources'
-  scope: rg
   params: {
     location: location
     swaLocation: swaLocation
@@ -43,7 +35,7 @@ module resources 'resources.bicep' = {
   }
 }
 
-output resourceGroupName string = rg.name
+output resourceGroupName string = resourceGroup().name
 output staticWebAppName string = resources.outputs.staticWebAppName
 output staticWebAppHostname string = resources.outputs.staticWebAppHostname
 output storageAccountName string = resources.outputs.storageAccountName
