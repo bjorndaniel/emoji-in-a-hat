@@ -8,6 +8,7 @@
   :root {
     --glass: rgba(255, 255, 255, 0.12);
     --glass-border: rgba(255, 255, 255, 0.25);
+    --accent: #ffd86f;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -165,6 +166,14 @@
   }
   .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255,138,216,0.55); filter: brightness(1.05); }
   .btn:active { transform: translateY(0) scale(0.98); }
+  .btn.secondary {
+    color: inherit;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    box-shadow: none;
+    margin-top: 10px;
+  }
+  .btn.secondary:hover { box-shadow: none; }
 
   .hint {
     margin-top: 16px;
@@ -223,9 +232,9 @@
     border-radius: 14px;
     padding: 12px 16px;
     font-size: 16px;
-    outline: none;
   }
-  .name-row input:focus { border-color: #ffd86f; }
+  .name-row input:focus { border-color: var(--accent); }
+  .name-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .name-row button {
     border: none;
     border-radius: 14px;
@@ -254,7 +263,8 @@
   .lb li.me { background: rgba(255,216,111,0.18); border: 1px solid rgba(255,216,111,0.4); }
   .lb .rank { width: 26px; font-weight: 800; opacity: 0.8; }
   .lb .nm { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lb .sc { font-weight: 800; color: #ffd86f; }
+  .lb .you { flex: none; font-weight: 700; color: var(--accent); }
+  .lb .sc { font-weight: 800; color: var(--accent); }
   .lb-empty { opacity: 0.55; font-size: 14px; padding: 12px 0 18px; }
 </style>
 </head>
@@ -265,7 +275,7 @@
   <!-- HUD -->
   <div id="hud" class="hidden">
     <div class="stat"><small>Score</small><span id="score-val">0</span></div>
-    <div class="stat lives" id="lives">❤️❤️❤️</div>
+    <div class="stat lives" id="lives" role="img">❤️❤️❤️</div>
   </div>
 
   <!-- Start screen -->
@@ -288,13 +298,14 @@
       <div class="final-score" id="final-score">0</div>
       <div class="best" id="best-score">Best: 0</div>
       <div class="name-row">
-        <input id="name-input" maxlength="16" placeholder="Your name" autocomplete="off" />
+        <input id="name-input" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" />
         <button id="submit-score">Save</button>
       </div>
       <div class="lb-title">🏆 Leaderboard</div>
       <ol class="lb" id="leaderboard"><li class="lb-empty">Loading…</li></ol>
       <button class="btn" id="again-btn">↻ Play Again</button>
-      <p class="hint">Press <b>Enter</b> or <b>Space</b> to restart</p>
+      <button class="btn secondary" id="change-emoji-btn">Change emoji</button>
+      <p class="hint">Press <b>Enter</b> or <b>Space</b> to play again</p>
     </div>
   </div>
 
@@ -335,7 +346,9 @@
   let floats = [];      // floating score text
 
   let score = 0;
-  let lives = 3;
+  const MAX_LIVES = 3;
+  let lives = MAX_LIVES;
+  let saving = false;   // a score save is in flight: Enter must not start a round
   let best = +(localStorage.getItem("eih_best") || 0);
   let spawnTimer = 0;
   let spawnInterval = 1100;   // ms, shrinks over time
@@ -403,11 +416,16 @@
     hat.targetX = Math.min(Math.max(clientX, hat.w / 2), W - hat.w / 2);
   }
 
+  // True when a focused element (not the page body) should keep Enter and Space.
+  function isControl(el) {
+    return el instanceof Element && el !== document.body && el !== document.documentElement;
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; hat.targetX = null; }
     if (e.code === "ArrowRight" || e.code === "KeyD") { keys.right = true; hat.targetX = null; }
-    if ((e.code === "Enter" || e.code === "Space") && e.target !== nameInput) {
-      if (state === STATE.OVER) { e.preventDefault(); startGame(); }
+    if ((e.code === "Enter" || e.code === "Space") && !isControl(e.target)) {
+      if (state === STATE.OVER && !saving) { e.preventDefault(); startGame(); }
       else if (state === STATE.MENU) { e.preventDefault(); startGame(); }
     }
   });
@@ -646,7 +664,12 @@
   }
 
   function renderLives() {
-    livesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+    livesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
+    livesEl.setAttribute("aria-label", livesLabel(lives, MAX_LIVES));
+  }
+
+  function livesLabel(n, max) {
+    return "Lives: " + Math.max(0, n) + " of " + max;
   }
 
   let flash = 0;
@@ -696,9 +719,12 @@
   const startScreen = document.getElementById("start-screen");
   const overScreen = document.getElementById("gameover-screen");
   const hud = document.getElementById("hud");
+  const playBtn = document.getElementById("play-btn");
+  const againBtn = document.getElementById("again-btn");
+  const changeEmojiBtn = document.getElementById("change-emoji-btn");
 
   function startGame() {
-    score = 0; lives = 3; elapsed = 0; spawnTimer = 0; spawnInterval = 1100;
+    score = 0; lives = MAX_LIVES; elapsed = 0; spawnTimer = 0; spawnInterval = 1100;
     emojis = []; particles = []; floats = []; flash = 0;
     hat.x = W / 2; hat.targetX = null;
     scoreVal.textContent = "0";
@@ -707,6 +733,15 @@
     startScreen.classList.add("hidden");
     overScreen.classList.add("hidden");
     hud.classList.remove("hidden");
+    const active = document.activeElement;
+    if (active && active.closest(".overlay")) active.blur();
+  }
+
+  function showStartScreen() {
+    overScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+    state = STATE.MENU;
+    playBtn.focus();
   }
 
   function endGame() {
@@ -726,6 +761,7 @@
     submitBtn.disabled = false;
     submitBtn.textContent = "Save";
     loadLeaderboard();
+    againBtn.focus();
   }
 
   // ---------- Leaderboard / backend ----------
@@ -745,7 +781,7 @@
       const mine = myRowKey && r.rowKey === myRowKey;
       const rank = medals[i] || (i + 1);
       const nm = escapeHtml(r.name || "Anon");
-      return `<li class="${mine ? "me" : ""}"><span class="rank">${rank}</span><span class="nm">${nm}</span><span class="sc">${r.score}</span></li>`;
+      return `<li class="${mine ? "me" : ""}"><span class="rank">${rank}</span><span class="nm">${nm}</span>${mine ? '<span class="you">you</span>' : ""}<span class="sc">${r.score}</span></li>`;
     }).join("");
   }
 
@@ -765,9 +801,17 @@
     }
   }
 
+  // After a save started from the Save button: put focus on the next useful button.
+  function focusAfterSave(fromButton, ok) {
+    if (!fromButton || state !== STATE.OVER) return;
+    (ok ? againBtn : submitBtn).focus();
+  }
+
   async function submitScore() {
+    const fromButton = document.activeElement === submitBtn;
     const name = (nameInput.value || "Anon").trim().slice(0, 16) || "Anon";
     localStorage.setItem("eih_name", name);
+    saving = true;
     submitBtn.disabled = true;
     submitBtn.textContent = "Saving…";
     try {
@@ -782,6 +826,7 @@
         submitBtn.disabled = false;
         submitBtn.textContent = "Retry";
         lbEl.innerHTML = `<li class="lb-empty">Too many submissions — wait ${secs}s.</li>`;
+        focusAfterSave(fromButton, false);
         return;
       }
       if (!res.ok) throw new Error(res.status);
@@ -789,10 +834,14 @@
       myRowKey = data.rowKey || null;
       renderLeaderboard(data.top || data);
       submitBtn.textContent = "Saved ✓";
+      focusAfterSave(fromButton, true);
     } catch {
       submitBtn.disabled = false;
       submitBtn.textContent = "Retry";
       lbEl.innerHTML = '<li class="lb-empty">Could not save (backend offline).</li>';
+      focusAfterSave(fromButton, false);
+    } finally {
+      saving = false;
     }
   }
 
@@ -809,6 +858,7 @@
     randomBtn.className = "emoji-btn random selected";
     randomBtn.innerHTML = "🎲 Surprise me — random emoji";
     randomBtn.dataset.val = RANDOM;
+    randomBtn.setAttribute("aria-pressed", "true");
     grid.appendChild(randomBtn);
 
     EMOJIS.forEach((em) => {
@@ -816,6 +866,7 @@
       b.className = "emoji-btn";
       b.textContent = em;
       b.dataset.val = em;
+      b.setAttribute("aria-pressed", "false");
       grid.appendChild(b);
     });
 
@@ -824,21 +875,26 @@
     grid.addEventListener("click", (e) => {
       const btn = e.target.closest(".emoji-btn");
       if (!btn) return;
-      grid.querySelectorAll(".emoji-btn").forEach(b => b.classList.remove("selected"));
-      btn.classList.add("selected");
+      selectEmojiButton(grid, btn);
       selectedEmoji = btn.dataset.val;
     });
   }
 
-  document.getElementById("play-btn").addEventListener("click", startGame);
-  document.getElementById("again-btn").addEventListener("click", () => {
-    overScreen.classList.add("hidden");
-    startScreen.classList.remove("hidden");
-    state = STATE.MENU;
-  });
+  function selectEmojiButton(container, btn) {
+    container.querySelectorAll(".emoji-btn").forEach((b) => {
+      const on = b === btn;
+      b.classList.toggle("selected", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  playBtn.addEventListener("click", startGame);
+  againBtn.addEventListener("click", startGame);
+  changeEmojiBtn.addEventListener("click", showStartScreen);
 
   // ---------- Boot ----------
   buildMenu();
+  showStartScreen();
   resize();
   hat.x = W / 2;
   requestAnimationFrame(loop);

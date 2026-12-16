@@ -10,7 +10,7 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 |--------|-------|---------|
 | User decisions D1-D5 (CHORE-003) | `docs/work/CHORE-003-ux-guidelines/status.md` | Devices, top tasks, WCAG 2.2 AA, English, playful tone (D2); the game keeps its own palette, and the dark-only theme, typography and plain layout come from bjorndaniel.se (D1, D3); no web-font download (D4); pause is planned (D5) |
 | bjorndaniel.se | https://bjorndaniel.se (Vuetify, dark theme) | Dark only, plain and uncluttered layout, Roboto, white text with 70% white for secondary text, sentence-case headings, little decoration. Not its neutral grey palette (D3) |
-| The game's UI | `index.html` `<style>` (`:root` tokens `--glass`, `--glass-border`, plus inline colour literals) | Palette (purple aurora, gold-to-pink accent, glass panels), buttons, HUD, leaderboard and state patterns |
+| The game's UI | `index.html` `<style>` (`:root` tokens `--glass`, `--glass-border`, `--accent`, plus inline colour literals) | Palette (purple aurora, gold-to-pink accent, glass panels), buttons, HUD, leaderboard and state patterns |
 | Team default rules | `.devagents/ux-defaults.md`, WCAG 2.2 AA, web platform conventions | Everything the sources above leave open |
 
 ## Principles
@@ -81,13 +81,10 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 
 ## Open questions
 1. **Where the current UI departs from these guidelines.** For later items; this item changes no code:
-   - The global Enter/Space handler (`index.html:409`) takes over focused buttons, so Save and the emoji buttons cannot be pressed from the keyboard (UX31).
-   - The **Play Again** button opens the start screen, while Enter and Space restart at once (`:834`, `:410`). The label and the behaviour disagree.
    - A round cannot be paused or ended, and it keeps running when the tab is hidden (UX6, UX29; planned per D5).
+   - The game-over result (heading and score) is not announced as a whole when the screen opens; only focus moves to Play Again (UX33).
    - Zoom is disabled (`:5`, UX37).
    - There is no reduced-motion handling (`:50`, `:85`, UX36).
-   - The name input has only a placeholder as its label and `outline: none` (`:226`, `:291`, UX23, UX32).
-   - The selected emoji is not exposed to assistive technology (UX22). The player's own leaderboard row is marked by colour only (UX25). Lives are emoji only (UX33).
    - Muted text at 55-60% opacity (`.hint`, `.lb-title`, `.lb-empty`) probably falls below 4.5:1 on the lighter parts of the panel (UX34). Not measured.
    - The offline messages are aimed at developers: "run on Azure to enable", "backend offline" (`:764`, `:795`, UX44).
    - `body` has `overflow: hidden`, so a tall panel is cut off on short screens (UX50).
@@ -96,3 +93,4 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 
 ## Revisions
 - 2026-12-16 CHORE-003: first version, with the user's answers D3 (keep the game's palette; dark-only theme, typography and plain layout from bjorndaniel.se), D4 (no web-font download) and D5 (pause planned: UX6, UX29, and pause in UX28, UX30, UX31, UX43, UX53). UX29 adds a HUD pause button so touch players, who have no Escape or P, can pause too, and makes End round go to game over with the score so far, so ending a round loses nothing and needs no confirmation.
+- 2026-12-16 BUG-001: keyboard and screen reader access built. Removed the open questions it resolves (key handler, Play Again, name field, picker, own row, lives); added `--accent` and an open question for announcing the game-over result.
