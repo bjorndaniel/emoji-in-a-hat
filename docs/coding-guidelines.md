@@ -1,6 +1,6 @@
 # Coding guidelines: Emoji in a Hat
 
-**Last updated:** 2026-12-15, by CHORE-004
+**Last updated:** 2026-12-16, by CHORE-007
 
 ## Tools
 New code passes these checks. A rule is never switched off in code unless a comment says why. Nothing checks the JavaScript, HTML or CSS (A6), so review checks every rule below.
@@ -56,7 +56,7 @@ New code passes these checks. A rule is never switched off in code unless a comm
 | CG35 | New UI state is declared in the Game state section and reset in `startGame()`. | should | user (D5), code: `index.html` |
 | CG36 | Table names and partition keys are named constants. A change that renames a stored property, a table or a `localStorage` key also handles the data that already exists, because there are no migrations (A4). | must | user (D5), A4, A24 |
 | CG37 | Table entity properties use camelCase (`windowStart`, `count`, `name`, `score`). | should | code: `scores.js` |
-| CG38 | The API uses only syntax and Node APIs that run on the pinned runtime: `node:18` until the pin is raised (A1). The UI uses only features that current evergreen browsers support, with no transpiling. | must | user (D5), A1, A3 |
+| CG38 | The API uses only syntax and Node APIs that run on the pinned runtime: `node:22` (A1). The UI uses only features that current evergreen browsers support, with no transpiling. | must | user (D5), A1, A3 |
 
 ## Dependencies
 | ID | Rule | Level | Source |
@@ -88,7 +88,8 @@ New code passes these checks. A rule is never switched off in code unless a comm
   - CG20: `checkRateLimit` uses bare catches.
   - CG14: duplicate code (the particle loop, `getClient`/`getRlClient`) and a dead variable (`spawnInterval`).
   - CG36: the partition key `"rl"` is written inline.
-- CG38 depends on the `node:18` pin in A1. Raising the pin (a later item) also raises this rule.
+- CG38 follows the pin in A1: a future raise (Node 22 ends support 2027-04-30) also raises this rule.
 
 ## Revisions
 2026-12-15 CHORE-004: first version, from the proposal and the user's decisions D1-D5.
+2026-12-16 CHORE-007: CG38 pin raised to `node:22` (A1).

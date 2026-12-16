@@ -23,7 +23,7 @@ Just the game (no leaderboard):
 start index.html
 ```
 
-Game + API (needs Azure Functions Core Tools v4, Node 18, and Azurite):
+Game + API (needs Azure Functions Core Tools v4, Node 22, and Azurite):
 
 ```powershell
 cd api

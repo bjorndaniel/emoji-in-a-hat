@@ -1,0 +1,7 @@
+{ "test": "sh tests/check-node22.sh",
+  "breaks": [
+    { "id": "B3", "description": "AC2 README says Node 20 instead of Node 22 (r1 survivor)", "file": "README.md", "find": "Node 22, and Azurite", "replace": "Node 20, and Azurite" },
+    { "id": "B4", "description": "E2.1 A1 names a wrong pin, node:20 (r1 survivor)", "file": "docs/architecture.md", "find": "Node 22, pinned as `node:22`", "replace": "Node 22, pinned as `node:20`" },
+    { "id": "B6", "description": "AC2/E2.1 A1 version says Node 18 while the pin says node:22", "file": "docs/architecture.md", "find": "Node 22, pinned as `node:22`", "replace": "Node 18, pinned as `node:22`" },
+    { "id": "B7", "description": "AC1 pin back to node:18", "file": "staticwebapp.config.json", "find": "\"apiRuntime\": \"node:22\"", "replace": "\"apiRuntime\": \"node:18\"" }
+  ] }

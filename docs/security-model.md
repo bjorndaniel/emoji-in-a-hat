@@ -1,6 +1,6 @@
 # Security model: Emoji in a Hat
 
-**Last updated:** 2026-12-16, by CHORE-002
+**Last updated:** 2026-12-16, by CHORE-007
 
 ## Scope and assets
 Emoji in a Hat is a single-page browser game (`index.html`) on Azure Static Web Apps (SWA), Free tier. It has a managed Azure Functions API, `GET`/`POST /api/scores` (`api/src/functions/scores.js`), which keeps a leaderboard in Azure Table Storage (tables `scores` and `ratelimit`, storage account in swedencentral). Bicep (`infra/`) defines the infrastructure. GitHub Actions (`.github/workflows/azure-static-web-apps.yml`) provisions and deploys it. A push to `main` goes to production. Pull requests get preview environments.
@@ -57,7 +57,7 @@ There is no player sign-in, moderator or admin role (D1).
 | T8 | Unreviewed changes reach production. A push to `main` deploys and re-provisions with no gate in the workflow. Also, git treats `api/src/functions/scores.js` as binary because the rate-limit regex on line 30 contains literal NUL and 0x1F bytes. So `git diff`, `git log -p` and PR diffs show changes to the main security boundary file as "Binary files differ", and they can go through review unseen | TB4 | High: malicious or broken code goes live unnoticed | Depends on branch protection (open question 3). None for the binary-diff issue: writing the character class as `\x00-\x1f` escapes would fix it | open |
 | T9 | Preview environments. PR previews are public URLs that run PR code. If they get the production `AZURE_STORAGE_CONNECTION_STRING`, PR code reads and writes production tables | TB4, TB5 | Medium: production data changed from unmerged code | Only same-repo PRs deploy previews (T7). Whether previews get the app setting is not known (open question 2) | open |
 | T10 | Supply-chain attack on the API dependencies. There is no `api/package-lock.json`, and the caret ranges resolve again at every SWA build, so a compromised or broken release runs in the function with the storage key | TB5, TB6 | High: AS2 compromised; malicious API responses | None | open |
-| T11 | Runtime with no support. `apiRuntime: node:18` (staticwebapp.config.json) reached end of life in April 2025 and gets no security fixes. The platform may retire it | TB1 | Medium: unpatched runtime vulnerabilities; deploys may break | None | open |
+| T11 | Runtime with no support. An `apiRuntime` past end of life (staticwebapp.config.json) gets no security fixes, and the platform may retire it | TB1 | Medium: unpatched runtime vulnerabilities; deploys may break | Runtime pinned to `node:22` (CHORE-007). Node 22 ends support on 2027-04-30: this row reopens then, and the pin needs a new item | mitigated |
 | T12 | No browser security headers. There is no `globalHeaders` in staticwebapp.config.json, so no CSP, `X-Content-Type-Options`, `frame-ancestors` or `Referrer-Policy`. Clickjacking and a missing second defence for T3 | TB3 | Low | None | open |
 | T13 | Personal data. Client IPs are kept in `ratelimit` with no expiry, and players may enter real names. There is no way to delete them on request and no privacy notice. GDPR obligations were not stated (D1) | TB2 | Medium: compliance, if EU players are in scope | None | open |
 | T14 | Malformed body. A valid JSON body of `null` makes `body.name` throw (:122), which returns an unhandled 500. A non-object body is coerced and stored as `Anon`/0 | TB1 | Low: noisy errors, no data exposed | The Functions host returns a generic 500 | open |
@@ -78,3 +78,4 @@ There is no player sign-in, moderator or admin role (D1).
 
 ## Revisions
 - 2026-12-16 CHORE-002: first draft, from the code and D1.
+- 2026-12-16 CHORE-007: T11 mitigated by the `node:22` pin; reopens at Node 22 end of support (2027-04-30).
