@@ -217,6 +217,35 @@
   .stat small { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
   #score-val { transition: transform .15s; display: inline-block; }
   .lives { letter-spacing: 2px; font-size: 18px; }
+  .hud-right { display: flex; align-items: center; gap: 10px; }
+  .hud-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    background: linear-gradient(var(--glass), var(--glass)), var(--shade);
+    backdrop-filter: blur(12px);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  .hud-btn:hover { border-color: rgba(255,255,255,0.5); }
+  .countdown {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-size: clamp(96px, 28vmin, 220px);
+    font-weight: 800;
+    color: var(--text);
+    text-shadow: 0 6px 30px rgba(0,0,0,0.6);
+  }
 
   .final-score {
     font-size: 56px;
@@ -293,10 +322,15 @@
   <div class="aurora"><span></span><span></span><span></span></div>
   <canvas id="game"></canvas>
 
-  <!-- HUD -->
-  <div id="hud" class="hidden">
-    <div class="stat"><small>Score</small><span id="score-val">0</span></div>
-    <div class="stat lives" id="lives" role="img">❤️❤️❤️</div>
+  <!-- Pause screen -->
+  <div class="overlay hidden" id="pause-screen">
+    <div class="panel">
+      <h1>Paused</h1>
+      <p class="subtitle">Take a breather. Your round will wait. ☕</p>
+      <button class="btn" id="resume-btn">▶ Resume</button>
+      <button class="btn secondary" id="end-round-btn">End round</button>
+      <p class="hint hint-fine">Press Esc or P to resume</p>
+    </div>
   </div>
 
   <!-- Start screen -->
@@ -331,6 +365,16 @@
     </div>
   </div>
 
+  <!-- HUD (after the overlays, so Tab during play reaches ⏸) -->
+  <div id="hud" class="hidden">
+    <div class="stat"><small>Score</small><span id="score-val">0</span></div>
+    <div class="hud-right">
+      <div class="stat lives" id="lives" role="img">❤️❤️❤️</div>
+      <button class="hud-btn" id="pause-btn" aria-label="Pause">⏸️</button>
+    </div>
+  </div>
+  <div class="countdown" id="countdown" aria-live="polite" aria-atomic="true"></div>
+
 <script>
 (() => {
   "use strict";
@@ -359,8 +403,15 @@
   }
 
   // ---------- Game state ----------
-  const STATE = { MENU: 0, PLAY: 1, OVER: 2 };
+  const STATE = { MENU: 0, PLAY: 1, OVER: 2, PAUSE: 3, COUNTDOWN: 4 };
+  const COUNTDOWN_MS = 1500;
+  const COUNTDOWN_STEP_MS = 500;
   let state = STATE.MENU;
+
+  // The round is on screen but not advancing.
+  function isRoundFrozen() {
+    return state === STATE.PAUSE || state === STATE.COUNTDOWN;
+  }
 
   const hat = { x: 0, y: 0, w: 160, h: 92, vx: 0, targetX: null };
   let emojis = [];      // falling
@@ -376,6 +427,7 @@
   let spawnInterval = 1100;   // ms, shrinks over time
   let elapsed = 0;
   let lastT = 0;
+  let countdownMs = 0;
 
   const keys = { left: false, right: false };
 
@@ -443,7 +495,21 @@
     return el instanceof Element && el !== document.body && el !== document.documentElement;
   }
 
+  // Escape and P work from the page, from a pause control, or from focus left inside a hidden overlay
+  // (startGame and resumeGame blur it, but a stale focus target must not swallow the key). Not from other buttons or inputs.
+  function allowsPauseKey(el) {
+    return !isControl(el) || el.closest(".hidden") !== null || isPauseControl(el);
+  }
+
+  function handlePauseKey(e) {
+    if (e.repeat || !allowsPauseKey(e.target)) return;
+    if (e.code === "KeyP" && (e.ctrlKey || e.metaKey || e.altKey)) return;
+    if (state === STATE.PLAY || state === STATE.COUNTDOWN) { e.preventDefault(); pauseGame(); }
+    else if (state === STATE.PAUSE) { e.preventDefault(); resumeGame(); }
+  }
+
   window.addEventListener("keydown", (e) => {
+    if (e.code === "Escape" || e.code === "KeyP") handlePauseKey(e);
     if (e.code === "ArrowLeft" || e.code === "KeyA") { keys.left = true; hat.targetX = null; }
     if (e.code === "ArrowRight" || e.code === "KeyD") { keys.right = true; hat.targetX = null; }
     if ((e.code === "Enter" || e.code === "Space") && !isControl(e.target)) {
@@ -457,7 +523,11 @@
   });
 
   let pointerDown = false;
-  canvas.addEventListener("pointerdown", (e) => { pointerDown = true; setTargetFromClient(e.clientX); });
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state !== STATE.PLAY && state !== STATE.COUNTDOWN) return;
+    pointerDown = true; // a finger resting during the countdown must still drag once play resumes
+    if (state === STATE.PLAY) setTargetFromClient(e.clientX); // no jump when the countdown ends
+  });
   canvas.addEventListener("pointermove", (e) => {
     if (state !== STATE.PLAY) return;
     if (pointerDown || e.pointerType === "mouse") setTargetFromClient(e.clientX);
@@ -708,10 +778,10 @@
   function render() {
     ctx.clearRect(0, 0, W, H);
 
-    if (state === STATE.PLAY || state === STATE.OVER) {
+    if (state !== STATE.MENU) {
       drawEmojis();
       drawParticles();
-      if (state === STATE.PLAY) drawHat();
+      if (state === STATE.PLAY || isRoundFrozen()) drawHat();
     }
 
     // damage flash
@@ -728,10 +798,11 @@
     if (dt > 0.05) dt = 0.05; // clamp big gaps
 
     if (state === STATE.PLAY) update(dt);
+    if (state === STATE.COUNTDOWN) tickCountdown(dt);
     if (flash > 0) flash = Math.max(0, flash - dt * 1.5);
 
     // keep particles alive even on menu/over for the burst tail
-    if (state !== STATE.PLAY) {
+    if (state === STATE.MENU || state === STATE.OVER) {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.vy += 380 * dt;
@@ -752,6 +823,8 @@
   const playBtn = document.getElementById("play-btn");
   const againBtn = document.getElementById("again-btn");
   const changeEmojiBtn = document.getElementById("change-emoji-btn");
+  const pauseScreen = document.getElementById("pause-screen");
+  const countdownEl = document.getElementById("countdown");
 
   function startGame() {
     score = 0; lives = MAX_LIVES; elapsed = 0; spawnTimer = 0; spawnInterval = 1100;
@@ -760,11 +833,20 @@
     scoreVal.textContent = "0";
     renderLives();
     state = STATE.PLAY;
+    countdownMs = 0;
+    countdownEl.textContent = "";
+    hud.inert = false;
+    pauseScreen.classList.add("hidden");
     startScreen.classList.add("hidden");
     overScreen.classList.add("hidden");
     hud.classList.remove("hidden");
+    blurFocus();
+  }
+
+  // Drop focus from an overlay button so Escape, P and Tab work from the page.
+  function blurFocus() {
     const active = document.activeElement;
-    if (active && active.closest(".overlay")) active.blur();
+    if (active && active !== document.body) active.blur();
   }
 
   function showStartScreen() {
@@ -793,6 +875,67 @@
     loadLeaderboard();
     againBtn.focus();
   }
+
+  // ---------- Pause ----------
+  const pauseBtn = document.getElementById("pause-btn");
+  const resumeBtn = document.getElementById("resume-btn");
+  const endRoundBtn = document.getElementById("end-round-btn");
+
+  function isPauseControl(el) {
+    return el === pauseBtn || el === resumeBtn || el === endRoundBtn;
+  }
+
+  function countdownLabel(remainingMs, stepMs) {
+    return String(Math.ceil(remainingMs / stepMs));
+  }
+
+  function setCountdownText(text) {
+    if (countdownEl.textContent !== text) countdownEl.textContent = text;
+  }
+
+  function pauseGame() {
+    if (state !== STATE.PLAY && state !== STATE.COUNTDOWN) return;
+    state = STATE.PAUSE;
+    keys.left = false; keys.right = false; pointerDown = false;
+    setCountdownText("");
+    hud.inert = true;
+    pauseScreen.classList.remove("hidden");
+    resumeBtn.focus();
+  }
+
+  function resumeGame() {
+    if (state !== STATE.PAUSE) return;
+    state = STATE.COUNTDOWN;
+    countdownMs = COUNTDOWN_MS;
+    keys.left = false; keys.right = false; pointerDown = false; // held input from the pause does not carry over
+    hud.inert = false;
+    pauseScreen.classList.add("hidden");
+    blurFocus();
+    setCountdownText(countdownLabel(countdownMs, COUNTDOWN_STEP_MS));
+  }
+
+  function endRound() {
+    if (state !== STATE.PAUSE) return;
+    pauseScreen.classList.add("hidden");
+    hud.inert = false;
+    endGame();
+  }
+
+  function tickCountdown(dt) {
+    countdownMs -= dt * 1000;
+    if (countdownMs <= 0) {
+      setCountdownText("");
+      state = STATE.PLAY;
+      return;
+    }
+    setCountdownText(countdownLabel(countdownMs, COUNTDOWN_STEP_MS));
+  }
+
+  pauseBtn.addEventListener("click", pauseGame);
+  resumeBtn.addEventListener("click", resumeGame);
+  endRoundBtn.addEventListener("click", endRound);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+  window.addEventListener("blur", pauseGame);
 
   // ---------- Leaderboard / backend ----------
   const API = "/api/scores";

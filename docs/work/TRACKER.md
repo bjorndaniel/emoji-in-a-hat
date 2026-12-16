@@ -9,6 +9,7 @@
 
 | ID | Name | Type | Size | Status | Branch | Opened | Updated | Cost |
 |----|------|------|------|--------|--------|--------|---------|------|
+| FEAT-001 | Pause and end round | FEAT | M | done | devagents/FEAT-001-pause | 2026-12-16 | 2026-12-16 | $8.49 |
 | BUG-002 | Zoom, motion, contrast and small screens | BUG | M | done | devagents/BUG-002-zoom-motion-contrast | 2026-12-16 | 2026-12-16 | $9.74 |
 | BUG-001 | Keyboard and screen reader access | BUG | M | done | devagents/BUG-001-keyboard-access | 2026-12-16 | 2026-12-16 | $7.63 |
 | CHORE-006 | Harden CI credentials and actions | CHORE | M | done | devagents/CHORE-006-harden-ci | 2026-12-16 | 2026-12-16 | $7.18 |
