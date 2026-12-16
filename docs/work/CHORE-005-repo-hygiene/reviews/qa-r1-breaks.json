@@ -1,0 +1,10 @@
+{
+  "test": "node C:/Users/elici/AppData/Local/Temp/claude/s/724786690326/scratchpad/e12-harness.js",
+  "breaks": [
+    { "id": "B1", "description": "E1.2 upper bound: 0x1F no longer replaced", "file": "api/src/functions/scores.js", "find": "\\x00-\\x1f]/g", "replace": "\\x00-\\x1e]/g" },
+    { "id": "B2", "description": "E1.2 lower bound: NUL no longer replaced", "file": "api/src/functions/scores.js", "find": "\\x00-\\x1f]/g", "replace": "\\x01-\\x1f]/g" },
+    { "id": "B3", "description": "E1.2: range widened to space (0x20)", "file": "api/src/functions/scores.js", "find": "\\x00-\\x1f]/g", "replace": "\\x00-\\x20]/g" },
+    { "id": "B4", "description": "same set: # dropped from the class", "file": "api/src/functions/scores.js", "find": "[/\\\\#?\\x00", "replace": "[/\\\\?\\x00" },
+    { "id": "B5", "description": "global flag dropped: only first match replaced", "file": "api/src/functions/scores.js", "find": "\\x1f]/g, \"_\"", "replace": "\\x1f]/, \"_\"" }
+  ]
+}

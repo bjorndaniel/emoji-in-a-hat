@@ -11,7 +11,7 @@ New code passes these checks. A rule is never switched off in code unless a comm
 | JavaScript, HTML, CSS (UI) | none | none | n/a |
 | Bicep | Built-in Bicep linter, default rules | none (no `bicepconfig.json`) | `az bicep lint --file infra/main.bicep` |
 | GitHub Actions | none | none | n/a |
-| All text files | `.editorconfig` (CG19), once added | `.editorconfig`, `.gitattributes` | n/a |
+| All text files | `.editorconfig` (CG19) | `.editorconfig`, `.gitattributes` | n/a |
 
 ## Naming
 | ID | Rule | Level | Source |
@@ -82,9 +82,6 @@ New code passes these checks. A rule is never switched off in code unless a comm
 
 ## Open questions
 - The code does not yet follow some rules. Each fix is a follow-up item. Until a fix lands, review holds only new and changed code to the rule:
-  - CG18: `api/src/functions/scores.js:30` has literal control characters in a regex. Because of them, git treats the file as binary (`git diff` shows "Binary files differ").
-  - CG19: there is no `.editorconfig`, and `.gitattributes` does not set `text=auto eol=lf`.
-  - CG40: `api/package-lock.json` is not committed.
   - CG20: `checkRateLimit` uses bare catches.
   - CG14: duplicate code (the particle loop, `getClient`/`getRlClient`) and a dead variable (`spawnInterval`).
   - CG36: the partition key `"rl"` is written inline.
@@ -93,3 +90,4 @@ New code passes these checks. A rule is never switched off in code unless a comm
 ## Revisions
 2026-12-15 CHORE-004: first version, from the proposal and the user's decisions D1-D5.
 2026-12-16 CHORE-007: CG38 pin raised to `node:22` (A1).
+2026-12-16 CHORE-005: CG18, CG19 and CG40 met; removed from open questions.
