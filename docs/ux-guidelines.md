@@ -27,9 +27,9 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 | ID | Guideline | Source |
 |----|-----------|--------|
 | UX10 | Dark theme only, with no light mode. Declare `color-scheme: dark` so that native controls and scrollbars render dark. This departs from the default rule "adapt to light and dark mode" on purpose. | D1, D3 (the site is dark only) |
-| UX11 | Colours are CSS custom properties in `index.html` `:root`. New UI uses them and adds no new literal colours. When a change touches a style that uses a literal (`#ffd86f` gold, `#ff8ad8` pink, `#2a1840` text on accent, `#fff` text, the backdrop gradient `#24243e`/`#302b63`/`#0f0c29`, `rgba(255,60,90,…)` damage flash), it moves that literal to a token. Canvas drawing may keep inline colours. | code, CG16 |
+| UX11 | Colours are CSS custom properties in `index.html` `:root`. New UI uses them and adds no new literal colours. When a change touches a style that uses a literal (`#ffd86f` gold, `#ff8ad8` pink, `#2a1840` text on accent, `#fff` text, the backdrop gradient `#24243e`/`#302b63`/`#0f0c29`, `rgba(255,60,90,…)` damage flash), it moves that literal to a token. Text and tint tokens: `--text` (white), `--text-muted` (70% white) and `--shade` (the backdrop's `#0f0c29` at 60%). Canvas drawing may keep inline colours. | code, CG16 |
 | UX12 | The accent is the gold-to-pink gradient (`#ffd86f` → `#ff8ad8`) with dark text `#2a1840`. It marks only the primary action and the player's own things: the selected emoji, the player's own leaderboard row, the score and the hat rim. | code, D3 |
-| UX13 | The backdrop is the dark purple gradient with the slow aurora (`.aurora`). Screens add no other backgrounds. Panels and HUD pills are glass: `--glass` fill, `--glass-border` 1px border, blur. The site's neutral greys are not used. | code, D3 |
+| UX13 | The backdrop is the dark purple gradient with the slow aurora (`.aurora`). Screens add no other backgrounds. Panels and HUD pills are glass: `--glass` fill, `--glass-border` 1px border, blur, over the `--shade` tint (`--glass` on top of `--shade`), which keeps UX34 contrast over the brightest aurora. The site's neutral greys are not used. | code, D3 |
 | UX14 | One font stack, Roboto first as on the site, with no web-font download and no self-hosted font files: `Roboto, "Segoe UI", system-ui, -apple-system, sans-serif`. Roboto shows where the device has it; elsewhere the system font does. Form controls inherit it (`font: inherit`). Body text is at least 15px. Uppercase, letter-spaced 12-13px text is used only for section labels. Gradient text is used only for the screen title (h1) and the final score. | D1, D4, code |
 | UX15 | Shapes reuse the existing radii: 28px for panels, 14-16px for buttons and inputs, 12px for list rows. Spacing reuses the existing values (4-32px). Shadows stay soft, as in `.panel` and `.btn`. | code |
 | UX16 | Icons are emoji rendered as text. No icon fonts and no image icons. | code |
@@ -69,7 +69,7 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 | UX42 | Sentence case for new headings, labels, buttons and messages, as on bjorndaniel.se. The game's name "Emoji in a Hat" is a proper name. The existing "Game Over" and "Play Again" may stay as genre phrases. | D1, code |
 | UX43 | Terms: emoji (plural "emojis"), hat, catch, score, best, lives, round, pause, resume, leaderboard, name. Use the same word for the same thing everywhere. | code, D5 |
 | UX44 | Errors say what failed and what the player can do, in plain words: no status codes, no hosting or backend terms, no blame. Example: "Couldn't save your score. Check your connection and tap Retry." Waits are said in words ("Try again in 1 minute"). | default rules |
-| UX45 | Control hints match the device: "Drag to move the hat" on touch (`pointer: coarse`), keys and mouse on desktop. | default rules |
+| UX45 | Control hints match the device: "Drag to move the hat" on touch (`pointer: coarse`), keys and mouse on desktop. Implemented with `.hint-fine` and `.hint-coarse`; a new hint that names keys uses `hint-fine`. | default rules |
 
 ## Layout and platforms
 | ID | Guideline | Source |
@@ -83,14 +83,8 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 1. **Where the current UI departs from these guidelines.** For later items; this item changes no code:
    - A round cannot be paused or ended, and it keeps running when the tab is hidden (UX6, UX29; planned per D5).
    - The game-over result (heading and score) is not announced as a whole when the screen opens; only focus moves to Play Again (UX33).
-   - Zoom is disabled (`:5`, UX37).
-   - There is no reduced-motion handling (`:50`, `:85`, UX36).
-   - Muted text at 55-60% opacity (`.hint`, `.lb-title`, `.lb-empty`) probably falls below 4.5:1 on the lighter parts of the panel (UX34). Not measured.
-   - The offline messages are aimed at developers: "run on Azure to enable", "backend offline" (`:764`, `:795`, UX44).
-   - `body` has `overflow: hidden`, so a tall panel is cut off on short screens (UX50).
-   - The input and buttons render in Arial (UX14).
-   - Hints show keyboard keys on touch devices (UX45).
 
 ## Revisions
 - 2026-12-16 CHORE-003: first version, with the user's answers D3 (keep the game's palette; dark-only theme, typography and plain layout from bjorndaniel.se), D4 (no web-font download) and D5 (pause planned: UX6, UX29, and pause in UX28, UX30, UX31, UX43, UX53). UX29 adds a HUD pause button so touch players, who have no Escape or P, can pause too, and makes End round go to game over with the score so far, so ending a round loses nothing and needs no confirmation.
 - 2026-12-16 BUG-001: keyboard and screen reader access built. Removed the open questions it resolves (key handler, Play Again, name field, picker, own row, lives); added `--accent` and an open question for announcing the game-over result.
+- 2026-12-16 BUG-002: zoom, reduced motion, contrast (`--shade` tint under panels and HUD pills, `--text-muted`), scrolling overlays, UX14 font stack, device hints and plain messages built. Removed the open questions it resolves.

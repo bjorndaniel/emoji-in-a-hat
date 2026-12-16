@@ -37,7 +37,7 @@ swa start . --api-location api
 
 `api/package-lock.json` is committed and `npm ci` installs from it. Use `npm install` only to change dependencies, then commit the updated lockfile.
 
-Leaderboard auto-detects: if `/api/scores` is unreachable (e.g. opened as a file), the UI degrades gracefully and shows "offline".
+Leaderboard auto-detects: if `/api/scores` is unreachable (e.g. opened as a file), the UI degrades gracefully and shows "Leaderboard unavailable right now.".
 
 ## Deploy to Azure
 
