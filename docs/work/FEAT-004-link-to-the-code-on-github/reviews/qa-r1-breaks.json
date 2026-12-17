@@ -1,0 +1,40 @@
+{
+ "test": "node C:/Projects/bjorndaniel/emoji-in-a-hat/.work/FEAT-004-link-to-the-code-on-github/docs/work/FEAT-004-link-to-the-code-on-github/feat-004-link.mjs",
+ "breaks": [
+  {
+   "id": "B1",
+   "description": "AC4 E4.1 focus outline removed",
+   "file": "index.html",
+   "find": ".code-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }",
+   "replace": ".code-link:focus-visible { outline: none; }"
+  },
+  {
+   "id": "B2",
+   "description": "AC4 E4.1 link colour drops to 30% white (contrast below 4.5:1)",
+   "file": "index.html",
+   "find": "color: var(--text-muted);\n    text-decoration: underline;",
+   "replace": "color: rgba(255, 255, 255, 0.3);\n    text-decoration: underline;"
+  },
+  {
+   "id": "B3",
+   "description": "AC3 Game Over link taken out of Tab order (tabindex -1)",
+   "file": "index.html",
+   "find": "to play again</p>\n      <p><a class=\"code-link\"",
+   "replace": "to play again</p>\n      <p><a tabindex=\"-1\" class=\"code-link\""
+  },
+  {
+   "id": "B4",
+   "description": "Plan step 4 / AC3: keyboard activation (detail 0) also blurs the link",
+   "file": "index.html",
+   "find": "if (e.detail > 0) link.blur();",
+   "replace": "if (e.detail >= 0) link.blur();"
+  },
+  {
+   "id": "B5",
+   "description": "AC3 E3.3 start menu no longer focuses Play",
+   "file": "index.html",
+   "find": "state = STATE.MENU;\n    playBtn.focus();",
+   "replace": "state = STATE.MENU;"
+  }
+ ]
+}
