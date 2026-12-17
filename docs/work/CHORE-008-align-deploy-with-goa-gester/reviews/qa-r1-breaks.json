@@ -1,0 +1,85 @@
+{
+  "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh",
+  "breaks": [
+    {
+      "id": "B1",
+      "description": "E7.3 allowlist membership inverted",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "[ \"$f\" != \"$r\" ] || found=1",
+      "replace": "[ \"$f\" = \"$r\" ] || found=1",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh"
+    },
+    {
+      "id": "B2",
+      "description": "E7.3 leading / no longer stripped from refs",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "v=\"${v#/}\"",
+      "replace": "v=\"${v}\"",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh"
+    },
+    {
+      "id": "B3",
+      "description": "E7.3 root favicon.ico not checked",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "[ ! -f favicon.ico ] || REFS+=(favicon.ico)",
+      "replace": "[ ! -f favicon.ico ] || true",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh"
+    },
+    {
+      "id": "B4",
+      "description": "E7.3 manifest icons read from wrong key",
+      "file": ".github/scripts/stage-site.sh",
+      "find": ".icons[]?.src // empty",
+      "replace": ".icons[]?.href // empty",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh"
+    },
+    {
+      "id": "B5",
+      "description": "E7.3 data: refs no longer skipped",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "| data:* | mailto:*",
+      "replace": "| mailto:*",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh"
+    },
+    {
+      "id": "B6",
+      "description": "step 2a: '..' entries allowed",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "/* | *..*)",
+      "replace": "/*)",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage.sh"
+    },
+    {
+      "id": "B7",
+      "description": "E1.2 failed run no longer forces infra",
+      "file": ".github/workflows/deploy.yml",
+      "find": "elif [ \"$CONCLUSION\" != \"success\" ]; then",
+      "replace": "elif [ \"$CONCLUSION\" = \"cancelled\" ]; then",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-detect.sh"
+    },
+    {
+      "id": "B8",
+      "description": "E1.2 only main.bicep counts as infra change",
+      "file": ".github/workflows/deploy.yml",
+      "find": "git diff --quiet \"$BASE\" \"$GITHUB_SHA\" -- infra/;",
+      "replace": "git diff --quiet \"$BASE\" \"$GITHUB_SHA\" -- infra/main.bicep;",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-detect.sh"
+    },
+    {
+      "id": "B9",
+      "description": "E7.2 hidden path served with 200 accepted",
+      "file": ".github/workflows/deploy.yml",
+      "find": "if [ \"$code\" != \"404\" ] && ! cmp -s",
+      "replace": "if [ \"$code\" != \"404\" ] && [ \"$code\" != \"200\" ] && ! cmp -s",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-smoke.sh"
+    },
+    {
+      "id": "B10",
+      "description": "E7.1 /api/scores status ignored",
+      "file": ".github/workflows/deploy.yml",
+      "find": "[ \"$code\" = \"200\" ] || BAD=\"$BAD /api/scores($code)\"",
+      "replace": "true",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-smoke.sh"
+    }
+  ]
+}

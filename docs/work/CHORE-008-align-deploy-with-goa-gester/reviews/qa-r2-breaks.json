@@ -1,0 +1,45 @@
+{
+  "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage2.sh",
+  "breaks": [
+    {
+      "id": "B11",
+      "description": "Q2: jq parse error ignored",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "icons=\"$(jq -r '.icons[]?.src // empty' \"$m\")\"",
+      "replace": "icons=\"$(jq -r '.icons[]?.src // empty' \"$m\" || true)\"",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage2.sh"
+    },
+    {
+      "id": "B12",
+      "description": "C3: manifest icon not resolved against its folder",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "*) [ \"$dir\" = \".\" ] || v=\"$dir/$v\" ;;",
+      "replace": "*) ;;",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage2.sh"
+    },
+    {
+      "id": "B13",
+      "description": "C4: out-dir that contains the repo not refused",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "\"${OUT%/}/\"*)",
+      "replace": "\"${OUT%/}/__never__\"*)",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage2.sh"
+    },
+    {
+      "id": "B14",
+      "description": "duplicate manifest read twice",
+      "file": ".github/scripts/stage-site.sh",
+      "find": "[ \"$m\" != \"$1\" ] || return 0",
+      "replace": "true",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-stage2.sh"
+    },
+    {
+      "id": "B15",
+      "description": "Q1 reverted: no body reset, 000 not counted",
+      "file": ".github/workflows/deploy.yml",
+      "find": ": > \"$BODY\"\n              code=\"$(curl -s -o \"$BODY\" -w '%{http_code}' \"$URL$p\" || true)\"\n              if [ \"$code\" = \"000\" ] || { [ \"$code\" != \"404\" ] && ! cmp -s \"$BODY\" \"$ROOT_BODY\"; }; then",
+      "replace": "code=\"$(curl -s -o \"$BODY\" -w '%{http_code}' \"$URL$p\" || true)\"\n              if [ \"$code\" != \"404\" ] && ! cmp -s \"$BODY\" \"$ROOT_BODY\"; then",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/t-smoke2.sh"
+    }
+  ]
+}

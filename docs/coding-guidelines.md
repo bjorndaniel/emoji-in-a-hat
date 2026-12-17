@@ -9,8 +9,8 @@ New code passes these checks. A rule is never switched off in code unless a comm
 |----------|------|--------|---------------------------|
 | JavaScript (API) | Node syntax check only | none | `node --check api/src/functions/<name>.js` |
 | JavaScript, HTML, CSS (UI) | none | none | n/a |
-| Bicep | Built-in Bicep linter, default rules | none (no `bicepconfig.json`) | `az bicep lint --file infra/main.bicep` |
-| GitHub Actions | none | none | n/a |
+| Bicep | Built-in Bicep linter, default rules | none (no `bicepconfig.json`) | `az bicep lint --file infra/main.bicep`, `az bicep build-params --file infra/main.bicepparam` |
+| GitHub Actions | none | none | `.github/workflows/checks.yml` (gates `deploy.yml`) |
 | All text files | `.editorconfig` (CG19) | `.editorconfig`, `.gitattributes` | n/a |
 
 ## Naming
@@ -64,7 +64,7 @@ New code passes these checks. A rule is never switched off in code unless a comm
 | CG40 | `api/package-lock.json` is committed, and a change that changes the API's dependencies updates it. | must | user (D4) |
 | CG41 | A new runtime dependency is added only through a plan, and only when the platform or the standard library cannot do the job in a little code. | must | user (D4) |
 | CG42 | The UI has no dependencies and loads no CDN scripts. | must | user (D4), A3 |
-| CG43 | Bicep resource API versions are pinned (`@2023-05-01`), and actions are pinned to a full 40-character commit SHA with the version in a trailing comment (`@<sha> # v4.4.0`). `azcliversion` is a fixed version. No new `latest` versions are added. | should | user (D5), user (CHORE-006), code: `infra/*.bicep`, `.github/workflows/azure-static-web-apps.yml` |
+| CG43 | Bicep resource API versions are pinned (`@2023-05-01`), and actions are pinned to a full 40-character commit SHA with the version in a trailing comment (`@<sha> # v4.4.0`). `azcliversion` is a fixed version. No new `latest` versions are added. | should | user (D5), user (CHORE-006), code: `infra/*.bicep`, `.github/workflows/*.yml` |
 
 ## Tests
 | ID | Rule | Level | Source |
@@ -92,3 +92,4 @@ New code passes these checks. A rule is never switched off in code unless a comm
 2026-12-16 CHORE-007: CG38 pin raised to `node:22` (A1).
 2026-12-16 CHORE-006: CG43 changed from major tags to full commit SHAs.
 2026-12-16 CHORE-005: CG18, CG19 and CG40 met; removed from open questions.
+2026-12-17 CHORE-008: Tools table lists `build-params` and the `checks.yml` gate; CG43 source is `.github/workflows/*.yml`.
