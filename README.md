@@ -1,6 +1,6 @@
 # 🎩 Emoji in a Hat
 
-Slide a top hat left/right, catch the falling emoji. Pick which emoji falls (or random). Drops speed up over time. Online high-score leaderboard.
+Slide a top hat left/right, catch the falling emoji. Pick which emoji falls (or random). Drops speed up over time. Catch the gold-ringed power-ups (bigger hat, faster hat, slow-mo, extra life, double points, magnet) for a short boost. Online high-score leaderboard.
 
 ## Project layout
 
