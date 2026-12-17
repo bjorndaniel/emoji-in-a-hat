@@ -1,0 +1,8 @@
+{ "test": "node docs/work/BUG-004-hard-to-play-on-a-phone/bug-004-phone.mjs",
+  "breaks": [
+  {"id":"B1","description":"E4.2 step 5: hat drawing no longer scaled","file":"index.html","find":"    ctx.scale(k, k);\n","replace":"\n"},
+  {"id":"B2","description":"E2.6 AC2: any pointer's lift ends the first finger's drag","file":"index.html","find":"function endTouchDrag(e) { if (e.pointerId === touchId) touchId = null; }","replace":"function endTouchDrag(e) { touchId = null; }"},
+  {"id":"B3","description":"E1.5 step 3: resize keeps the old drag (stale lastTouchX after rotation)","file":"index.html","find":"    touchId = null; // a drag that began before the resize","replace":"    // a drag that began before the resize"},
+  {"id":"B4","description":"E1.4: Bigger hat scales from 160 instead of the base width","file":"index.html","find":"hatBaseWidth * BIG_HAT_SCALE","replace":"HAT_WIDTH_MAX * BIG_HAT_SCALE"},
+  {"id":"B5","description":"AC3 step 4: mouse pointerdown no longer moves the hat","file":"index.html","find":"    if (e.pointerType === \"mouse\") {\n      if (state === STATE.PLAY) setTargetFromClient(e.clientX);\n      return;\n    }\n    if (touchId !== null)","replace":"    if (e.pointerType === \"mouse\") {\n      return;\n    }\n    if (touchId !== null)"}
+  ]}

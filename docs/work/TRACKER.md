@@ -9,6 +9,7 @@
 
 | ID | Name | Type | Size | Status | Branch | Opened | Updated | Cost |
 |----|------|------|------|--------|--------|--------|---------|------|
+| BUG-004 | Hard to play on a phone | BUG | S | done | devagents/BUG-004-hard-to-play-on-a-phone | 2026-12-17 | 2026-12-17 | $7.01 |
 | BUG-003 | First deploy fails on a new repo | BUG | S | done | devagents/BUG-003-first-deploy-fails-on-new-repo | 2026-12-17 | 2026-12-17 | $5.93 |
 | FEAT-003 | App icon and favicon | FEAT | S | done | devagents/FEAT-003-app-icon-and-favicon | 2026-12-16 | 2026-12-17 | $8.68 |
 | CHORE-008 | Align deploy with goa-gester | CHORE | M | done | devagents/CHORE-008-align-deploy-with-goa-gester | 2026-12-16 | 2026-12-17 | $11.79 |

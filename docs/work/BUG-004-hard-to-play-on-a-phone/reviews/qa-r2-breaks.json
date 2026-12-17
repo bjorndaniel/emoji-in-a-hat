@@ -1,0 +1,11 @@
+{ "test": "node C:/Projects/bjorndaniel/emoji-in-a-hat/.work/BUG-004-hard-to-play-on-a-phone/docs/work/BUG-004-hard-to-play-on-a-phone/bug-004-phone.mjs",
+  "breaks": [
+  {"id":"B1","description":"E4.2 step 5: hat drawing no longer scaled","file":"index.html","find":"    ctx.scale(k, k);\n","replace":"\n"},
+  {"id":"B2","description":"E2.6 AC2: any pointer's lift ends the first finger's drag","file":"index.html","find":"function endTouchDrag(e) { if (e.pointerId === touchId) touchId = null; }","replace":"function endTouchDrag(e) { touchId = null; }"},
+  {"id":"B3","description":"E1.5 step 3: resize keeps the old drag (stale lastTouchX after rotation)","file":"index.html","find":"    touchId = null; // a drag that began before the resize","replace":"    // a drag that began before the resize"},
+  {"id":"B5","description":"AC3 step 4: mouse pointerdown no longer moves the hat","file":"index.html","find":"    if (e.pointerType === \"mouse\") {\n      if (state === STATE.PLAY) setTargetFromClient(e.clientX);\n      return;\n    }\n    if (touchId !== null)","replace":"    if (e.pointerType === \"mouse\") {\n      return;\n    }\n    if (touchId !== null)"},
+  {"id":"B6","description":"C1 setHatWidth: targetX no longer clamped when the width changes (E1.5/E2.3)","file":"index.html","find":"    if (hat.targetX !== null) hat.targetX = clampHatX(hat.targetX);","replace":"    if (hat.targetX !== null) hat.targetX = hat.targetX;"},
+  {"id":"B7","description":"C1 clampHatX: left edge lets half the brim off screen","file":"index.html","find":"Math.min(Math.max(x, hat.w / 2), W - hat.w / 2);","replace":"Math.min(Math.max(x, 0), W - hat.w / 2);"},
+  {"id":"B8","description":"C1 moveHat: final clamp dropped (keyboard can push the hat off screen)","file":"index.html","find":"    hat.x = clampHatX(hat.x);\n  }\n\n  // only ONE emoji","replace":"  }\n\n  // only ONE emoji"},
+  {"id":"B9","description":"C2 resize: hat.h uses design height without the factor","file":"index.html","find":"hat.h = HAT_HEIGHT * hatScale();","replace":"hat.h = HAT_HEIGHT;"}
+  ]}
