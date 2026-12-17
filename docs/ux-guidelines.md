@@ -32,7 +32,7 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 | UX13 | The backdrop is the dark purple gradient with the slow aurora (`.aurora`). Screens add no other backgrounds. Panels and HUD pills are glass: `--glass` fill, `--glass-border` 1px border, blur, over the `--shade` tint (`--glass` on top of `--shade`), which keeps UX34 contrast over the brightest aurora. The site's neutral greys are not used. | code, D3 |
 | UX14 | One font stack, Roboto first as on the site, with no web-font download and no self-hosted font files: `Roboto, "Segoe UI", system-ui, -apple-system, sans-serif`. Roboto shows where the device has it; elsewhere the system font does. Form controls inherit it (`font: inherit`). Body text is at least 15px. Uppercase, letter-spaced 12-13px text is used only for section labels. Gradient text is used only for the screen title (h1) and the final score. | D1, D4, code |
 | UX15 | Shapes reuse the existing radii: 28px for panels, 14-16px for buttons and inputs, 12px for list rows. Spacing reuses the existing values (4-32px). Shadows stay soft, as in `.panel` and `.btn`. | code |
-| UX16 | Icons are emoji rendered as text. No icon fonts and no image icons. | code |
+| UX16 | Icons in the page are emoji rendered as text. No icon fonts and no image icons in the page. The app icon set at the repo root (`icon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `manifest.json`) is the only image asset. | code, FEAT-003 |
 
 ## Components and patterns
 | ID | Guideline | Source |
@@ -89,3 +89,4 @@ Casual players of a single-screen arcade game, on phones (touch, portrait first)
 - 2026-12-16 BUG-002: zoom, reduced motion, contrast (`--shade` tint under panels and HUD pills, `--text-muted`), scrolling overlays, UX14 font stack, device hints and plain messages built. Removed the open questions it resolves.
 - 2026-12-16 FEAT-001: pause is built (UX29: Escape, P, ⏸ button, hidden tab or lost focus; Resume with a 3-2-1 countdown; End round to game over). UX31: Escape and P also work from the pause controls. Open question on pause removed.
 - 2026-12-16 FEAT-002: power-ups built (UX27, UX28, UX33, UX36, UX43 extended for power-up feedback, HUD pills, announcements, reduced motion and the term "power-up").
+- 2026-12-17 FEAT-003: app icon and favicon built. UX16 allows the app icon set at the repo root as the only image asset.

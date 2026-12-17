@@ -1,0 +1,14 @@
+{ "test": "bash .github/scripts/stage-site.sh C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/stage-out",
+  "breaks": [
+    { "id": "B1", "description": "AC3: favicon link points at a file that is not published", "file": "index.html",
+      "find": "href=\"favicon.ico\" sizes=\"48x48\"", "replace": "href=\"favicon-48.ico\" sizes=\"48x48\"" },
+    { "id": "B2", "description": "AC2: maskable icon src no longer matches the published file", "file": "manifest.json",
+      "find": "\"src\": \"icon-maskable-512.png\"", "replace": "\"src\": \"icon-maskable.png\"" },
+    { "id": "B3", "description": "AC4/E4.2: icon-192.png dropped from the publish allowlist", "file": ".github/scripts/stage-site.sh",
+      "find": "  icon-192.png\n  icon-512.png\n", "replace": "  icon-512.png\n" },
+    { "id": "B4", "description": "AC4/E4.1: /manifest.json no longer excluded from the navigation fallback", "file": "staticwebapp.config.json",
+      "find": "\"/*.{png,ico,svg}\", \"/manifest.json\"]", "replace": "\"/*.{png,ico,svg}\"]" },
+    { "id": "B5", "description": "AC2/E2.2: manifest display standalone to browser", "file": "manifest.json",
+      "find": "\"display\": \"standalone\"", "replace": "\"display\": \"browser\"" }
+  ]
+}

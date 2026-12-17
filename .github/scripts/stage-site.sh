@@ -25,6 +25,13 @@ cd "$ROOT"
 SITE_FILES=(
   index.html
   staticwebapp.config.json
+  icon.svg
+  favicon.ico
+  apple-touch-icon.png
+  icon-192.png
+  icon-512.png
+  icon-maskable-512.png
+  manifest.json
 )
 
 fail=0

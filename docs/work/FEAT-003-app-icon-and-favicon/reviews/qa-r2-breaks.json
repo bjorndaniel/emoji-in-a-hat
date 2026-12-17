@@ -1,0 +1,8 @@
+{ "test": "bash .github/scripts/stage-site.sh C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/qa/stage-out",
+  "breaks": [
+    { "id": "B4", "description": "AC4/E4.1: /manifest.json no longer excluded from the navigation fallback", "file": "staticwebapp.config.json",
+      "find": "\"/*.{png,ico,svg}\", \"/manifest.json\"]", "replace": "\"/*.{png,ico,svg}\"]" },
+    { "id": "B5", "description": "AC2/E2.2: manifest display standalone to browser", "file": "manifest.json",
+      "find": "\"display\": \"standalone\"", "replace": "\"display\": \"browser\"" }
+  ]
+}
