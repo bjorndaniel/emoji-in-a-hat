@@ -85,17 +85,27 @@ az role assignment create \
   --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RG"
 ```
 
-2. **Allow GitHub to sign in as that identity.** The double-quoted JSON expands
-   `$REPO`; the subjects must read `repo:<owner>/<repo>:ref:refs/heads/main`. First check that the repo uses the default
-   subject format (`use_default` must be `true`):
+2. **Allow GitHub to sign in as that identity.** The subject must match what
+   GitHub sends for this repo, which is one of two forms:
+   - `repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main` for repos
+     created after 2026-07-15 (or opted in);
+   - `repo:<owner>/<repo>:ref:refs/heads/main` otherwise.
+
+   The commands read GitHub's `sub_claim_prefix` and build the subject from it.
+   First check that the repo uses the default subject format (`use_default` must
+   be `true`; a custom subject template is not covered here: stop):
 
 ```bash
 gh api "repos/$REPO/actions/oidc/customization/sub" --jq .use_default
 
+SUB_PREFIX=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty')
+SUBJECT="${SUB_PREFIX:-repo:$REPO}:ref:refs/heads/main"
+echo "$SUBJECT"
+
 az ad app federated-credential create --id "$APP_ID" --parameters "{
   \"name\": \"github-main\",
   \"issuer\": \"https://token.actions.githubusercontent.com\",
-  \"subject\": \"repo:$REPO:ref:refs/heads/main\",
+  \"subject\": \"$SUBJECT\",
   \"audiences\": [\"api://AzureADTokenExchange\"]
 }"
 ```
@@ -118,12 +128,34 @@ gh secret set AZURE_SUBSCRIPTION_ID --body "$SUBSCRIPTION_ID"
      `az deployment group create` on `infra/main.bicep` with
      `infra/main.bicepparam` into the existing resource group: storage with the
      `scores`/`ratelimit` tables and the Static Web App, with
-     `AZURE_STORAGE_CONNECTION_STRING` in its app settings.
+     `AZURE_STORAGE_CONNECTION_STRING` in its app settings. The what-if is printed
+     only when it holds no storage key; otherwise the step fails with "it was not
+     printed" and nothing is shown (`docs/security-model.md`, T6). The next push
+     runs `infra` again while the last run failed, so fix the cause (or the
+     workflow) before expecting a site-only push to deploy.
    - `deploy`: always after `infra`. It pulls the SWA deploy token, uploads the
      staged site files and `/api`, and smoke-tests the site.
 
    No deploy-token secret to manage: it is fetched at run time. There are no PR
    preview environments.
+
+   **If Azure login fails with AADSTS700213**, the subject GitHub sent differs
+   from the credential. The failed `azure/login` step's log quotes the presented
+   subject (`repo:...:ref:refs/heads/main`). Check that it names your repo and
+   ends in `:ref:refs/heads/main`, then set the credential to it, with the same
+   JSON as step 2 and that subject:
+
+```bash
+az ad app federated-credential update --id "$APP_ID" --federated-credential-id github-main --parameters "{
+  \"name\": \"github-main\",
+  \"issuer\": \"https://token.actions.githubusercontent.com\",
+  \"subject\": \"<presented subject>\",
+  \"audiences\": [\"api://AzureADTokenExchange\"]
+}"
+```
+
+   A repo renamed or transferred after 2026-07-15 switches to the immutable
+   form, so its credential needs the same fix.
 
 ### What is published
 
