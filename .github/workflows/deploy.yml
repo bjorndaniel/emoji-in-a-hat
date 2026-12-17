@@ -127,8 +127,11 @@ jobs:
         if: needs.changes.outputs.infra == 'true'
         run: |
           sed -E 's#/subscriptions/[0-9a-fA-F-]{36}#/subscriptions/***#g' "$RUNNER_TEMP/what-if.raw" > "$RUNNER_TEMP/what-if.txt"
-          if grep -q 'AccountKey=' "$RUNNER_TEMP/what-if.txt"; then
-            echo "::error::The what-if output contains a connection string; it was not printed"
+          # AccountKey={<n>} is the unevaluated format() from infra/resources.bicep, shown while the
+          # storage account does not exist yet. Any other AccountKey= value, or a base64 key, is refused.
+          stripped=$(sed -E 's/AccountKey=\{[0-9]+\}//Ig' "$RUNNER_TEMP/what-if.txt")
+          if grep -qi 'AccountKey=' <<< "$stripped" || grep -Eq '[A-Za-z0-9+/]{86}==' "$RUNNER_TEMP/what-if.txt"; then
+            echo "::error::The what-if output contains a storage key or connection string; it was not printed"
             exit 1
           fi
           cat "$RUNNER_TEMP/what-if.txt"

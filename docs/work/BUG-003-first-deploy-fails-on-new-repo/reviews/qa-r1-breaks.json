@@ -1,0 +1,18 @@
+{
+  "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/bug003/guard-test.sh",
+  "breaks": [
+    { "id": "B1", "description": "Undo the fix: label check on the unstripped what-if (E1.1 regression)", "file": ".github/workflows/deploy.yml",
+      "find": "grep -qi 'AccountKey=' <<< \"$stripped\"", "replace": "grep -qi 'AccountKey=' \"$RUNNER_TEMP/what-if.txt\"" },
+    { "id": "B2", "description": "AC1: drop the unlabelled 88-char base64 key check", "file": ".github/workflows/deploy.yml",
+      "find": " || grep -Eq '[A-Za-z0-9+/]{86}==' \"$RUNNER_TEMP/what-if.txt\"", "replace": "" },
+    { "id": "B3", "description": "AC1 boundary: base64 run {86}== to {87}== (88-char key no longer matches)", "file": ".github/workflows/deploy.yml",
+      "find": "[A-Za-z0-9+/]{86}==", "replace": "[A-Za-z0-9+/]{87}==" },
+    { "id": "B4", "description": "AC1: label check case-sensitive (grep -qi to grep -q)", "file": ".github/workflows/deploy.yml",
+      "find": "grep -qi 'AccountKey='", "replace": "grep -q 'AccountKey='" },
+    { "id": "B5", "description": "AC1 fail-closed: placeholder strip widened to any value up to ';'", "file": ".github/workflows/deploy.yml",
+      "find": "s/AccountKey=\\{[0-9]+\\}//Ig", "replace": "s/AccountKey=[^;]*//Ig" },
+    { "id": "B6", "description": "AC3/E3.1: README subject ignores sub_claim_prefix", "file": "README.md",
+      "find": "SUBJECT=\"${SUB_PREFIX:-repo:$REPO}:ref:refs/heads/main\"", "replace": "SUBJECT=\"repo:$REPO:ref:refs/heads/main\"",
+      "test": "bash C:/Users/elici/AppData/Local/Temp/claude/s/307066730037/scratchpad/bug003/readme-test.sh" }
+  ]
+}
