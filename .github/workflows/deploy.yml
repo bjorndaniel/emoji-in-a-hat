@@ -1,0 +1,245 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-emoji-in-a-hat
+  SWA_NAME: emojihat-swa
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  # Decides whether infra/ must be deployed: always after a deploy.yml run on main
+  # that did not succeed (it may have changed Azure partway, and a revert of that
+  # change must reach Azure too), otherwise when infra/ changed since that run.
+  changes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # only to list workflow runs
+    outputs:
+      infra: ${{ steps.detect.outputs.infra }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect infrastructure changes
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BASE=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RESULT=true
+            REASON="manual run"
+          else
+            # This run is still in progress, so the latest completed run is an earlier one.
+            LATEST="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=main&status=completed&per_page=1" --jq '.workflow_runs[0] | "\(.conclusion // "") \(.head_sha // "")"')"
+            read -r CONCLUSION BASE <<< "$LATEST"
+            if [ -z "$CONCLUSION" ]; then
+              RESULT=true
+              REASON="no earlier completed run to compare with"
+            elif [ "$CONCLUSION" != "success" ]; then
+              RESULT=true
+              REASON="the latest completed run did not succeed ($CONCLUSION)"
+            elif ! printf '%s' "$BASE" | grep -Eq '^[0-9a-f]{40}$'; then
+              RESULT=true
+              REASON="the latest completed run has no valid commit"
+            elif ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              RESULT=true
+              REASON="the latest completed run's commit is not in the history"
+            elif git diff --quiet "$BASE" "$GITHUB_SHA" -- infra/; then
+              RESULT=false
+              REASON="no change under infra/ since the latest completed run, which succeeded"
+            else
+              RESULT=true
+              REASON="infra/ changed since the latest completed run"
+            fi
+          fi
+          echo "infra=$RESULT" >> "$GITHUB_OUTPUT"
+          echo "Deploy infrastructure: $RESULT ($REASON; base: ${BASE:-none})"
+          echo "Deploy infrastructure: **$RESULT** ($REASON; base: \`${BASE:-none}\`)" >> "$GITHUB_STEP_SUMMARY"
+
+  infra:
+    needs: [checks, changes]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # No environment: key. It would change the OIDC subject the Azure credential trusts.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - if: needs.changes.outputs.infra == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Fails rather than warns: a passing run becomes the baseline for the next one.
+      - name: Check Azure sign-in secrets
+        if: needs.changes.outputs.infra == 'true'
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [ -z "$AZURE_CLIENT_ID" ] || [ -z "$AZURE_TENANT_ID" ] || [ -z "$AZURE_SUBSCRIPTION_ID" ]; then
+            echo "::error::AZURE_CLIENT_ID, AZURE_TENANT_ID or AZURE_SUBSCRIPTION_ID is not set; the infrastructure was not deployed (see README, Deploy)"
+            exit 1
+          fi
+      - if: needs.changes.outputs.infra == 'true'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # Resource-group scope: the resource group is made by hand (README). No provider
+      # registration here, since Contributor on the group cannot do it.
+      - name: What-if
+        if: needs.changes.outputs.infra == 'true'
+        uses: azure/cli@9f7ce6f37c31b777ec6c6b6d1dfe7db79f497956 # v2.2.0
+        env:
+          AZURE_CORE_NO_COLOR: "true"
+          WHATIF_OUT: ${{ runner.temp }}/what-if.raw
+        with:
+          azcliversion: 2.94.1
+          inlineScript: |
+            az deployment group what-if -g "$RESOURCE_GROUP" -f infra/main.bicep -p infra/main.bicepparam > "$WHATIF_OUT"
+      - name: Show what-if
+        if: needs.changes.outputs.infra == 'true'
+        run: |
+          sed -E 's#/subscriptions/[0-9a-fA-F-]{36}#/subscriptions/***#g' "$RUNNER_TEMP/what-if.raw" > "$RUNNER_TEMP/what-if.txt"
+          if grep -q 'AccountKey=' "$RUNNER_TEMP/what-if.txt"; then
+            echo "::error::The what-if output contains a connection string; it was not printed"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/what-if.txt"
+          {
+            echo "### Infrastructure what-if"
+            echo '```text'
+            cat "$RUNNER_TEMP/what-if.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy infrastructure
+        if: needs.changes.outputs.infra == 'true'
+        uses: azure/cli@9f7ce6f37c31b777ec6c6b6d1dfe7db79f497956 # v2.2.0
+        with:
+          azcliversion: 2.94.1
+          inlineScript: |
+            az deployment group create -g "$RESOURCE_GROUP" -f infra/main.bicep -p infra/main.bicepparam --name "infra-$GITHUB_SHA" --output none
+      - name: Summary
+        if: needs.changes.outputs.infra == 'true'
+        run: echo "Deployed infrastructure as \`infra-$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [checks, infra] # the app deploys only after the infrastructure
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Azure sign-in secrets
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [ -z "$AZURE_CLIENT_ID" ] || [ -z "$AZURE_TENANT_ID" ] || [ -z "$AZURE_SUBSCRIPTION_ID" ]; then
+            echo "::error::AZURE_CLIENT_ID, AZURE_TENANT_ID or AZURE_SUBSCRIPTION_ID is not set; nothing was deployed (see README, Deploy)"
+            exit 1
+          fi
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Get SWA deployment token
+        id: swa_token
+        uses: azure/cli@9f7ce6f37c31b777ec6c6b6d1dfe7db79f497956 # v2.2.0
+        with:
+          azcliversion: 2.94.1
+          inlineScript: |
+            TOKEN=$(az staticwebapp secrets list \
+              --name "$SWA_NAME" \
+              --resource-group "$RESOURCE_GROUP" \
+              --query "properties.apiKey" -o tsv)
+            echo "::add-mask::$TOKEN"
+            echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+      # Only the game's own files are published, never docs/, infra/ or agent files.
+      - name: Stage site files
+        run: bash .github/scripts/stage-site.sh _site
+      - name: Upload to Azure Static Web Apps
+        id: deploy
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ steps.swa_token.outputs.token }}
+          app_location: "_site"
+          output_location: ""
+          skip_app_build: true
+          api_location: "api"
+      - name: Production smoke test
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "::error::The deploy step returned no URL"
+            exit 1
+          fi
+          case "$DEPLOY_URL" in
+            http://* | https://*) URL="$DEPLOY_URL" ;;
+            *) URL="https://$DEPLOY_URL" ;;
+          esac
+          URL="${URL%/}"
+          # Paths that must not be published: a 404, or the same body as / (SWA's
+          # navigation fallback), is fine.
+          HIDDEN="/README.md /AGENTS.md /docs/security-model.md /infra/main.bicep /.github/workflows/deploy.yml /.devagents/config.json"
+          TRIES="${SMOKE_TRIES:-12}"
+          DELAY="${SMOKE_DELAY:-5}"
+          ROOT_BODY="$(mktemp)"
+          BODY="$(mktemp)"
+          for i in $(seq 1 "$TRIES"); do
+            BAD=""
+            code="$(curl -s -o "$ROOT_BODY" -w '%{http_code}' "$URL/" || true)"
+            [ "$code" = "200" ] || BAD="$BAD /($code)"
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/scores" || true)"
+            [ "$code" = "200" ] || BAD="$BAD /api/scores($code)"
+            for p in $HIDDEN; do
+              : > "$BODY"
+              code="$(curl -s -o "$BODY" -w '%{http_code}' "$URL$p" || true)"
+              if [ "$code" = "000" ] || { [ "$code" != "404" ] && ! cmp -s "$BODY" "$ROOT_BODY"; }; then
+                BAD="$BAD $p($code)"
+              fi
+            done
+            if [ -z "$BAD" ]; then
+              echo "Smoke test passed on try $i"
+              exit 0
+            fi
+            echo "Try $i failed:$BAD"
+            sleep "$DELAY"
+          done
+          echo "::error::Smoke test failed:$BAD"
+          exit 1

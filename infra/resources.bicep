@@ -54,6 +54,8 @@ resource swa 'Microsoft.Web/staticSites@2023-12-01' = {
   properties: {
     // Deployment happens via the GitHub Actions workflow using the deploy token.
     allowConfigFileUpdates: true
+    // Only production is deployed; no PR preview environments (CHORE-008).
+    stagingEnvironmentPolicy: 'Disabled'
   }
 }
 

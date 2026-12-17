@@ -9,6 +9,7 @@
 
 | ID | Name | Type | Size | Status | Branch | Opened | Updated | Cost |
 |----|------|------|------|--------|--------|--------|---------|------|
+| CHORE-008 | Align deploy with goa-gester | CHORE | M | done | devagents/CHORE-008-align-deploy-with-goa-gester | 2026-12-16 | 2026-12-17 | $11.79 |
 | FEAT-002 | Power-ups | FEAT | M | done | devagents/FEAT-002-power-ups | 2026-12-16 | 2026-12-17 | $7.69 |
 | FEAT-001 | Pause and end round | FEAT | M | done | devagents/FEAT-001-pause | 2026-12-16 | 2026-12-16 | $8.49 |
 | BUG-002 | Zoom, motion, contrast and small screens | BUG | M | done | devagents/BUG-002-zoom-motion-contrast | 2026-12-16 | 2026-12-16 | $9.74 |

@@ -11,8 +11,12 @@ api/                               # Azure Functions (managed API)
   host.json
   package.json
   src/functions/scores.js          # GET/POST /api/scores -> Table Storage
-infra/main.bicep                   # Static Web App + Storage + scores table
-.github/workflows/                 # GitHub Actions deploy to Azure SWA
+infra/main.bicep                   # entry point (resource-group scope)
+infra/resources.bicep              # Static Web App + Storage + scores table
+infra/main.bicepparam              # parameter values
+.github/workflows/checks.yml       # API syntax, site files and Bicep checks (PRs, and before every deploy)
+.github/workflows/deploy.yml       # checks, infra (when it changed), then deploy to Azure SWA
+.github/scripts/stage-site.sh      # picks the files that are published
 ```
 
 ## Run locally
@@ -45,8 +49,8 @@ Cheap stack: **Static Web App (Free tier)** + **Table Storage** (pay-per-use, fr
 
 Everything is driven by GitHub Actions. The workflow signs in to Azure with OIDC
 federation (no client secret) using an identity that is Contributor on one
-resource group only. Do the one-time setup below **before** you open a PR, or the
-PR's own run fails at login.
+resource group only. Pull requests run only `checks.yml` (no Azure login, no
+preview environments). Do the one-time setup below before your first push to `main`.
 
 1. **Create the resource group and the deploy identity** (bash, `az` and `gh`
    logged in):
@@ -77,8 +81,7 @@ az role assignment create \
 ```
 
 2. **Allow GitHub to sign in as that identity.** The double-quoted JSON expands
-   `$REPO`; the subjects must read `repo:<owner>/<repo>:ref:refs/heads/main` and
-   `repo:<owner>/<repo>:pull_request`. First check that the repo uses the default
+   `$REPO`; the subjects must read `repo:<owner>/<repo>:ref:refs/heads/main`. First check that the repo uses the default
    subject format (`use_default` must be `true`):
 
 ```bash
@@ -88,13 +91,6 @@ az ad app federated-credential create --id "$APP_ID" --parameters "{
   \"name\": \"github-main\",
   \"issuer\": \"https://token.actions.githubusercontent.com\",
   \"subject\": \"repo:$REPO:ref:refs/heads/main\",
-  \"audiences\": [\"api://AzureADTokenExchange\"]
-}"
-
-az ad app federated-credential create --id "$APP_ID" --parameters "{
-  \"name\": \"github-pull-request\",
-  \"issuer\": \"https://token.actions.githubusercontent.com\",
-  \"subject\": \"repo:$REPO:pull_request\",
   \"audiences\": [\"api://AzureADTokenExchange\"]
 }"
 ```
@@ -107,15 +103,45 @@ gh secret set AZURE_TENANT_ID --body "$(az account show --query tenantId -o tsv)
 gh secret set AZURE_SUBSCRIPTION_ID --body "$SUBSCRIPTION_ID"
 ```
 
-4. **Push to `main`.** The workflow (`.github/workflows/azure-static-web-apps.yml`):
-   - logs in with OIDC (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`)
-   - runs `az deployment group create` on `infra/main.bicep` into the existing
-     resource group — storage + `scores`/`ratelimit` tables and the Static Web
-     App, and injects `AZURE_STORAGE_CONNECTION_STRING` into SWA app settings
-   - pulls the SWA deploy token and uploads the frontend + `/api`
+4. **Push to `main`** (or run it by hand: `gh workflow run deploy.yml --ref main`).
+   `.github/workflows/deploy.yml` runs these jobs:
+   - `checks`: `checks.yml` (API syntax, site files, Bicep build and lint). If it
+     fails, nothing deploys.
+   - `infra`: only when files under `infra/` changed since the last successful
+     run (always on a manual run). It logs in with OIDC (`AZURE_CLIENT_ID`,
+     `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`), shows a `what-if`, and runs
+     `az deployment group create` on `infra/main.bicep` with
+     `infra/main.bicepparam` into the existing resource group: storage with the
+     `scores`/`ratelimit` tables and the Static Web App, with
+     `AZURE_STORAGE_CONNECTION_STRING` in its app settings.
+   - `deploy`: always after `infra`. It pulls the SWA deploy token, uploads the
+     staged site files and `/api`, and smoke-tests the site.
 
-   No deploy-token secret to manage — it's fetched at run time. PRs from forks
-   get no token and do not deploy.
+   No deploy-token secret to manage: it is fetched at run time. There are no PR
+   preview environments.
+
+### What is published
+
+Only the files listed in `SITE_FILES` in `.github/scripts/stage-site.sh` (today
+`index.html` and `staticwebapp.config.json`) plus `api/`. Nothing else in the
+repository (`docs/`, `infra/`, workflows) reaches the public site. When you add
+a static file (icon, manifest, image), add it to that list. `checks.yml` fails
+if a file the page loads is missing from it, and the smoke test checks that
+`README.md`, `docs/` and the like are not served.
+
+### Moving from the CHORE-006 setup
+
+Run once, before the first run of the new workflow:
+
+```bash
+# The pull_request credential is no longer used
+az ad app federated-credential delete --id "$APP_ID" --federated-credential-id github-pull-request
+
+# Delete leftover preview environments (the SWA now has them disabled)
+az staticwebapp environment list -n emojihat-swa -g rg-emoji-in-a-hat --query "[].name" -o tsv
+# then, for each name that is not "default":
+az staticwebapp environment delete -n emojihat-swa -g rg-emoji-in-a-hat --environment-name <name> --yes
+```
 
 ### Moving from the old `AZURE_CREDENTIALS` secret
 

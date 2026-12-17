@@ -1,0 +1,53 @@
+name: Checks
+
+on:
+  pull_request:
+  # A push to main runs Checks through Deploy's `checks` job, so it has no push
+  # trigger of its own.
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A called workflow gets its caller's `github` context: `github.workflow` is
+# Deploy there and Checks here, so Deploy's call sits in a group of its own.
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: API install and syntax check
+        working-directory: api
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          for f in src/functions/*.js; do node --check "$f"; done
+      - name: Site files
+        run: bash .github/scripts/stage-site.sh "$RUNNER_TEMP/_site"
+      - name: Bicep build
+        uses: azure/cli@9f7ce6f37c31b777ec6c6b6d1dfe7db79f497956 # v2.2.0
+        env:
+          LINT_OUT: ${{ runner.temp }}/bicep-lint.sarif
+        with:
+          azcliversion: 2.94.1
+          inlineScript: |
+            az bicep build --file infra/main.bicep --stdout > /dev/null
+            az bicep build-params --file infra/main.bicepparam --stdout > /dev/null
+            az bicep lint --file infra/main.bicep --diagnostics-format sarif > "$LINT_OUT"
+      - name: Bicep lint result
+        run: |
+          SARIF="$RUNNER_TEMP/bicep-lint.sarif"
+          if ! jq -e '[.runs[].results[]] | length == 0' "$SARIF" > /dev/null; then
+            cat "$SARIF"
+            exit 1
+          fi

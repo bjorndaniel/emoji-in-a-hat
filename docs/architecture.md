@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-16 by CHORE-006 Steve
+Last updated: 2026-12-17 by CHORE-008 Steve
 
 ## The project
 Emoji in a Hat is a small browser game with a public high-score leaderboard. It is aimed at casual players, is expected to stay small, and runs on Azure Static Web Apps (SWA) with a managed Functions API and Azure Table Storage.
@@ -14,14 +14,14 @@ Emoji in a Hat is a small browser game with a public high-score leaderboard. It 
 | A4 | Data storage | Azure Table Storage via `@azure/data-tables`, tables `scores` and `ratelimit`; no migrations, tables created on demand | ^13.3.0 | Cheap, schemaless, enough for a leaderboard |
 | A5 | Testing | None for now | n/a | User decision D2 |
 | A6 | Linting and formatting | None for now; follow `.editorconfig` where present | n/a | User decision D3 |
-| A7 | Build, CI and deployment | GitHub Actions deploys to Azure SWA on push to `main` and on pull requests; login to Azure with OIDC federation (no client secret); actions pinned by commit SHA; infra provisioned with Bicep (`infra/main.bicep`, `infra/resources.bicep`) deployed at resource-group scope into the hand-made `rg-emoji-in-a-hat`; `app_location` is the root, `api_location` is `api`, no UI build | n/a | One workflow provisions and deploys |
+| A7 | Build, CI and deployment | `checks.yml` runs on pull requests and gates `deploy.yml`, which runs on push to `main` (and manually): infra deploys only when `infra/` changed, then the app deploys; no PR previews; login to Azure with OIDC federation (no client secret); actions pinned by commit SHA; infra in Bicep (`infra/main.bicep`, `infra/resources.bicep`, `infra/main.bicepparam`) at resource-group scope into the hand-made `rg-emoji-in-a-hat`; `.github/scripts/stage-site.sh` copies only the allowlisted site files into `_site/` (and fails if the page loads a file not listed); upload uses `app_location: _site`, `skip_app_build`, `api_location: api` | n/a | Same pattern as goa-gester; the public site holds only the game files |
 
 ## Patterns
 | ID | Pattern | Where it applies | Why |
 |----|---------|------------------|-----|
 | A10 | Static front end plus serverless API | `index.html` calls `/api/scores` (GET, POST) | Fits SWA, no servers to run |
 | A11 | One function per file under `api/src/functions/`, registered with `app.http` | API | Matches the Functions v4 model |
-| A12 | Infrastructure as code: Bicep, resource-group scoped (`main.bicep` and its modules) | `infra/` | Reproducible environment |
+| A12 | Infrastructure as code: Bicep, resource-group scoped (`main.bicep`, its modules and `main.bicepparam`) | `infra/` | Reproducible environment |
 
 ## Conventions
 | ID | Convention |
@@ -39,3 +39,4 @@ Emoji in a Hat is a small browser game with a public high-score leaderboard. It 
 - 2026-12-15 A6: no linter or formatter for now (alternative: ESLint and Prettier). Decided by the user, CHORE-001 (D3).
 - 2026-12-16 A7, A12: OIDC login and RG-scope deploy. Decided by the user, CHORE-006 (D1, D2).
 - 2026-12-15 A2-A4, A7, A10-A12, A20-A24: as found in the code. Accepted by the user, CHORE-001 (D4).
+- 2026-12-17 A7, A12: deploy aligned with goa-gester: checks gate, infra on change, no PR previews, `main.bicepparam`, allowlist staging; still resource-group scope. Decided by the user, CHORE-008 (D1-D3).

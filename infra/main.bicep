@@ -2,7 +2,7 @@
 // Emoji in a Hat — resource-group-scoped deployment.
 // Creates storage + Static Web App in an existing resource group (created once
 // by hand, see README).
-// Deploy:  az deployment group create -g rg-emoji-in-a-hat -f infra/main.bicep
+// Deploy:  az deployment group create -g rg-emoji-in-a-hat -f infra/main.bicep -p infra/main.bicepparam
 // ---------------------------------------------------------------------------
 
 targetScope = 'resourceGroup'
