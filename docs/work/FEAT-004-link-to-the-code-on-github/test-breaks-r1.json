@@ -1,0 +1,40 @@
+{
+ "test": "node C:/Projects/bjorndaniel/emoji-in-a-hat/.work/FEAT-004-link-to-the-code-on-github/docs/work/FEAT-004-link-to-the-code-on-github/feat-004-link.mjs",
+ "breaks": [
+  {
+   "id": "B1",
+   "description": "AC2 gameover link rel drops noopener",
+   "file": "index.html",
+   "find": "<p class=\"hint hint-fine\">Press <b>Enter</b> or <b>Space</b> to play again</p>\n      <p><a class=\"code-link\" href=\"https://github.com/bjorndaniel/emoji-in-a-hat\" target=\"_blank\" rel=\"noopener noreferrer\">",
+   "replace": "<p class=\"hint hint-fine\">Press <b>Enter</b> or <b>Space</b> to play again</p>\n      <p><a class=\"code-link\" href=\"https://github.com/bjorndaniel/emoji-in-a-hat\" target=\"_blank\" rel=\"noreferrer\">"
+  },
+  {
+   "id": "B2",
+   "description": "AC2 blur-on-click removed",
+   "file": "index.html",
+   "find": "if (e.detail > 0) link.blur();",
+   "replace": ""
+  },
+  {
+   "id": "B3",
+   "description": "AC4 min-height 44 -> 30",
+   "file": "index.html",
+   "find": "min-height: 44px;\n    font-size: 13px;",
+   "replace": "min-height: 20px;\n    font-size: 13px;"
+  },
+  {
+   "id": "B4",
+   "description": "AC1 gameover link wrong href",
+   "file": "index.html",
+   "find": "<p class=\"hint hint-fine\">Press <b>Enter</b> or <b>Space</b> to play again</p>\n      <p><a class=\"code-link\" href=\"https://github.com/bjorndaniel/emoji-in-a-hat\" target=\"_blank\" rel=\"noopener noreferrer\">",
+   "replace": "<p class=\"hint hint-fine\">Press <b>Enter</b> or <b>Space</b> to play again</p>\n      <p><a class=\"code-link\" href=\"https://github.com/bjorndaniel/emoji\" target=\"_blank\" rel=\"noopener noreferrer\">"
+  },
+  {
+   "id": "B5",
+   "description": "AC3 menu Enter ignores controls check (link takes over)",
+   "file": "index.html",
+   "find": "(e.code === \"Enter\" || e.code === \"Space\") && !isControl(e.target)",
+   "replace": "(e.code === \"Enter\" || e.code === \"Space\")"
+  }
+ ]
+}
