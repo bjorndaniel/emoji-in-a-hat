@@ -421,8 +421,11 @@
     canvas.style.width = W + "px";
     canvas.style.height = H + "px";
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    hatBaseWidth = computeHatBaseWidth(W);
     hat.y = H - 90;
-    hat.x = Math.min(Math.max(hat.x, hat.w / 2), W - hat.w / 2);
+    hat.h = HAT_HEIGHT * hatScale();
+    setHatWidth(); // also keeps hat.x and targetX on screen
+    touchId = null; // a drag that began before the resize is not tracked any more
   }
 
   // ---------- Game state ----------
@@ -430,6 +433,8 @@
   const COUNTDOWN_MS = 1500;
   const COUNTDOWN_STEP_MS = 500;
   let state = STATE.MENU;
+  let touchId = null;     // pointerId of the finger or pen that drags the hat; null when none
+  let lastTouchX = 0;     // that pointer's last clientX, for the relative drag
 
   // The round is on screen but not advancing.
   function isRoundFrozen() {
@@ -438,10 +443,19 @@
 
   const EMOJI_FONT_STACK = "'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
   const FLOAT_FONT = "bold 26px 'Segoe UI', sans-serif";
-  const HAT_WIDTH = 160;
+  // The hat is a quarter of the screen width, between 90 and 160 px; the Bigger hat power-up scales from that.
+  const HAT_WIDTH_MAX = 160;
+  const HAT_WIDTH_MIN = 90;
+  const HAT_WIDTH_RATIO = 0.25;
+  const HAT_HEIGHT = 92;       // design height at HAT_WIDTH_MAX
+  const computeHatBaseWidth = (screenW) => Math.min(HAT_WIDTH_MAX, Math.max(HAT_WIDTH_MIN, screenW * HAT_WIDTH_RATIO));
+  let hatBaseWidth = HAT_WIDTH_MAX;
+  const hatScale = () => hatBaseWidth / HAT_WIDTH_MAX; // the whole hat is drawn at this factor
   const HAT_SPEED = 1500;      // px/s with the keyboard
   const HAT_FOLLOW_RATE = 30;  // pointer follow, per second
-  const hat = { x: 0, y: 0, w: HAT_WIDTH, h: 92, vx: 0, targetX: null };
+  const hat = { x: 0, y: 0, w: HAT_WIDTH_MAX, h: HAT_HEIGHT, vx: 0, targetX: null };
+  // keeps the hat's brim fully on screen
+  const clampHatX = (x) => Math.min(Math.max(x, hat.w / 2), W - hat.w / 2);
   let emojis = [];      // falling
   let particles = [];   // burst effects
   let floats = [];      // floating score text
@@ -526,7 +540,7 @@
     MAGNET: { icon: "🧲", label: "Magnet", durationMs: 6000 },
   };
 
-  const hatWidth = (active) => active.has("BIGGER") ? HAT_WIDTH * BIG_HAT_SCALE : HAT_WIDTH;
+  const hatWidth = (active) => active.has("BIGGER") ? hatBaseWidth * BIG_HAT_SCALE : hatBaseWidth;
   const hatSpeedScale = (active) => active.has("FASTER") ? FAST_HAT_SCALE : 1;
   const fallTimeScale = (active) => active.has("SLOW") ? SLOW_MO_SCALE : 1;
   const catchPoints = (active) => active.has("DOUBLE") ? 2 : 1;
@@ -551,9 +565,8 @@
   // The hat width changes here only, so the brim never leaves the canvas (E2.3).
   function setHatWidth() {
     hat.w = hatWidth(activePowerUps);
-    const clamp = (x) => Math.min(Math.max(x, hat.w / 2), W - hat.w / 2);
-    hat.x = clamp(hat.x);
-    if (hat.targetX !== null) hat.targetX = clamp(hat.targetX);
+    hat.x = clampHatX(hat.x);
+    if (hat.targetX !== null) hat.targetX = clampHatX(hat.targetX);
   }
 
   function activatePowerUp(kind, x, y) {
@@ -604,7 +617,7 @@
 
   // ---------- Input ----------
   function setTargetFromClient(clientX) {
-    hat.targetX = Math.min(Math.max(clientX, hat.w / 2), W - hat.w / 2);
+    hat.targetX = clampHatX(clientX);
   }
 
   // True when a focused element (not the page body) should keep Enter and Space.
@@ -639,17 +652,31 @@
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
   });
 
-  let pointerDown = false;
+  // Mouse: the hat goes to the pointer's x. Touch and pen: the hat moves by the finger's drag,
+  // from where it is, so touching never makes it jump. Only the first finger drags.
   canvas.addEventListener("pointerdown", (e) => {
     if (state !== STATE.PLAY && state !== STATE.COUNTDOWN) return;
-    pointerDown = true; // a finger resting during the countdown must still drag once play resumes
-    if (state === STATE.PLAY) setTargetFromClient(e.clientX); // no jump when the countdown ends
+    if (e.pointerType === "mouse") {
+      if (state === STATE.PLAY) setTargetFromClient(e.clientX);
+      return;
+    }
+    if (touchId !== null) return; // a second finger does not move the hat
+    touchId = e.pointerId; // a finger resting during the countdown still drags once play resumes
+    lastTouchX = e.clientX;
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (state !== STATE.PLAY) return;
-    if (pointerDown || e.pointerType === "mouse") setTargetFromClient(e.clientX);
+    if (e.pointerType === "mouse") {
+      if (state === STATE.PLAY) setTargetFromClient(e.clientX);
+      return;
+    }
+    if (e.pointerId !== touchId) return;
+    const deltaX = e.clientX - lastTouchX;
+    lastTouchX = e.clientX; // tracked in the countdown too, so resuming does not jump
+    if (state === STATE.PLAY) hat.targetX = clampHatX((hat.targetX ?? hat.x) + deltaX);
   });
-  window.addEventListener("pointerup", () => { pointerDown = false; });
+  function endTouchDrag(e) { if (e.pointerId === touchId) touchId = null; }
+  window.addEventListener("pointerup", endTouchDrag);
+  window.addEventListener("pointercancel", endTouchDrag);
 
   window.addEventListener("resize", resize);
 
@@ -663,10 +690,14 @@
     const tilt = Math.max(-0.12, Math.min(0.12, hat.vx * 0.0006));
     ctx.rotate(tilt);
 
-    const brimW = w;
+    // draw in 160 px design units and scale the whole hat, so it keeps its proportions on small screens
+    const k = hatScale();
+    ctx.scale(k, k);
+
+    const brimW = w / k;
     const brimH = 16;
-    const topW = w * 0.6;
-    const topH = h;
+    const topW = brimW * 0.6;
+    const topH = h / k;
 
     // soft shadow on ground
     ctx.save();
@@ -827,7 +858,7 @@
       hat.vx = dir * HAT_SPEED * scale;
       hat.x += hat.vx * dt;
     }
-    hat.x = Math.min(Math.max(hat.x, hat.w / 2), W - hat.w / 2);
+    hat.x = clampHatX(hat.x);
   }
 
   // only ONE emoji on screen at a time, with a shrinking gap after it clears
@@ -1071,7 +1102,7 @@
     score = 0; lives = MAX_LIVES; elapsed = 0; spawnTimer = 0; spawnInterval = 1100;
     emojis = []; particles = []; floats = []; flash = 0;
     clearPowerUps();
-    hat.x = W / 2; hat.targetX = null;
+    hat.x = W / 2; hat.targetX = null; touchId = null;
     scoreVal.textContent = "0";
     renderLives();
     state = STATE.PLAY;
@@ -1139,7 +1170,7 @@
   function pauseGame() {
     if (state !== STATE.PLAY && state !== STATE.COUNTDOWN) return;
     state = STATE.PAUSE;
-    keys.left = false; keys.right = false; pointerDown = false;
+    keys.left = false; keys.right = false; touchId = null;
     setCountdownText("");
     hud.inert = true;
     pauseScreen.classList.remove("hidden");
@@ -1150,7 +1181,7 @@
     if (state !== STATE.PAUSE) return;
     state = STATE.COUNTDOWN;
     countdownMs = COUNTDOWN_MS;
-    keys.left = false; keys.right = false; pointerDown = false; // held input from the pause does not carry over
+    keys.left = false; keys.right = false; touchId = null; // held input from the pause does not carry over
     hud.inert = false;
     pauseScreen.classList.add("hidden");
     blurFocus();

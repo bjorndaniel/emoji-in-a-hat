@@ -1,0 +1,13 @@
+{ "test": "node tests/bug-004-phone.mjs",
+  "breaks": [
+  {"id":"B1","description":"AC1 min 90 -> 80","file":"index.html","find":"HAT_WIDTH_MIN = 90","replace":"HAT_WIDTH_MIN = 80"},
+  {"id":"B2","description":"AC1 ratio","file":"index.html","find":"HAT_WIDTH_RATIO = 0.25","replace":"HAT_WIDTH_RATIO = 0.3"},
+  {"id":"B3","description":"AC2 touch jump on down","file":"index.html","find":"    lastTouchX = e.clientX;\n  });","replace":"    lastTouchX = e.clientX; setTargetFromClient(e.clientX);\n  });"},
+  {"id":"B4","description":"AC2 delta 1:1 -> half","file":"index.html","find":"(hat.targetX ?? hat.x) + deltaX","replace":"(hat.targetX ?? hat.x) + deltaX / 2"},
+  {"id":"B5","description":"E2.6 second finger accepted","file":"index.html","find":"if (touchId !== null) return; // a second","replace":"if (false) return; // a second"},
+  {"id":"B6","description":"E2.5 lastTouchX not tracked in countdown","file":"index.html","find":"    lastTouchX = e.clientX; // tracked","replace":"    if (state === STATE.PLAY) lastTouchX = e.clientX; // tracked"},
+  {"id":"B7","description":"E1.5 resize no setHatWidth","file":"index.html","find":"    setHatWidth(); // also","replace":"    // also"},
+  {"id":"B8","description":"AC4 hat.h not scaled","file":"index.html","find":"hat.h = 92 * hatScale();","replace":"hat.h = 92;"},
+  {"id":"B9","description":"AC3 mouse ignores pointermove","file":"index.html","find":"    if (e.pointerType === \"mouse\") {\n      if (state === STATE.PLAY) setTargetFromClient(e.clientX);\n      return;\n    }\n    if (e.pointerId","replace":"    if (e.pointerType === \"mouse\") {\n      return;\n    }\n    if (e.pointerId"},
+  {"id":"B10","description":"E2.3 overshoot unclamped","file":"index.html","find":"hat.targetX = clampHatX((hat.targetX ?? hat.x) + deltaX)","replace":"hat.targetX = (hat.targetX ?? hat.x) + deltaX"}
+  ]}
