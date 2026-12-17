@@ -1,7 +1,7 @@
 {
   "navigationFallback": {
     "rewrite": "/index.html",
-    "exclude": ["/api/*"]
+    "exclude": ["/api/*", "/*.{png,ico,svg}", "/manifest.json"]
   },
   "platform": {
     "apiRuntime": "node:22"

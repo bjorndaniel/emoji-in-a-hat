@@ -7,6 +7,9 @@ Slide a top hat left/right, catch the falling emoji. Pick which emoji falls (or 
 ```
 index.html                         # the whole game (HTML/CSS/Canvas JS)
 staticwebapp.config.json           # SWA routing + Node runtime
+icon.svg                           # app icon (source); the PNG/ICO set is rendered from it
+favicon.ico, apple-touch-icon.png, icon-192.png, icon-512.png, icon-maskable-512.png
+manifest.json                      # web app manifest (name, colours, icons)
 api/                               # Azure Functions (managed API)
   host.json
   package.json
@@ -26,6 +29,8 @@ Just the game (no leaderboard):
 ```powershell
 start index.html
 ```
+
+Opening from a file logs a harmless manifest CORS error in the browser console (browsers block manifest loads over `file://`); the game and icons still work.
 
 Game + API (needs Azure Functions Core Tools v4, Node 22, and Azurite):
 

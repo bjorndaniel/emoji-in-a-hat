@@ -9,6 +9,7 @@
 
 | ID | Name | Type | Size | Status | Branch | Opened | Updated | Cost |
 |----|------|------|------|--------|--------|--------|---------|------|
+| FEAT-003 | App icon and favicon | FEAT | S | done | devagents/FEAT-003-app-icon-and-favicon | 2026-12-16 | 2026-12-17 | $8.68 |
 | CHORE-008 | Align deploy with goa-gester | CHORE | M | done | devagents/CHORE-008-align-deploy-with-goa-gester | 2026-12-16 | 2026-12-17 | $11.79 |
 | FEAT-002 | Power-ups | FEAT | M | done | devagents/FEAT-002-power-ups | 2026-12-16 | 2026-12-17 | $7.69 |
 | FEAT-001 | Pause and end round | FEAT | M | done | devagents/FEAT-001-pause | 2026-12-16 | 2026-12-16 | $8.49 |
